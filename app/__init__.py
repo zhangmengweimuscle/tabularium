@@ -1,0 +1,1 @@
+"""Tabularium application package."""

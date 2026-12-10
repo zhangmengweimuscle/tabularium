@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabularium · 提数归档台</title>
+<script src="js/theme-boot.js"></script>
+<link rel="icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="stylesheet" href="vendor/codemirror/lib/codemirror.css">
+<link rel="stylesheet" href="vendor/codemirror/addon/fold/foldgutter.css">
+<link rel="stylesheet" href="vendor/codemirror/addon/dialog/dialog.css">
+<link rel="stylesheet" href="vendor/codemirror/addon/hint/show-hint.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="boot-screen" class="boot-screen" role="status" aria-live="polite" aria-label="正在启动 Tabularium">
+  <div class="boot-card">
+    <div class="boot-mark" aria-hidden="true">▦</div>
+    <div class="boot-title">Tabularium</div>
+    <div class="boot-sub">提数归档台</div>
+    <div class="boot-progress" aria-hidden="true"><span></span></div>
+    <div id="boot-text" class="boot-text">正在读取配置与上次会话…</div>
+    <div class="boot-hint">文件只在本机读取，不联网、不上传</div>
+  </div>
+</div>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2-2h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-16a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3.5 8.5v10a1 1 0 0 0 1 1h15.2a1 1 0 0 0 1-.8l1.2-6.2a1 1 0 0 0-1-1.2H8.4a1 1 0 0 0-1 .8L6 19"/><path d="M3.5 8.5v-3a1 1 0 0 1 1-1h5l2 2h6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13h-12z"/><path d="M14 3.5v4h4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2-2h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-16a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M12 11v6M9 14h6"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 4.5V3h5v1.5"/><path d="M9 10h6M9 13.5h6M9 17h4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.4 6.4"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M13.5 6.5l3 3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M3 4.5h18V8H3z"/><path d="M10 12h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2-2.5 3.7"/><path d="M12 17.4h.01"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5c2.5-1 5.5-1 8 0v14c-2.5-1-5.5-1-8 0z"/><path d="M12 5.5c2.5-1 5.5-1 8 0v14c-2.5-1-5.5-1-8 0z"/></symbol>
+  <symbol id="i-week" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/><path d="M8 14h2M12 14h2M16 14h2M8 17.5h2M12 17.5h2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.2 6.2a8 8 0 1 0 11.6 0"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6l-.8 5.2 3.3 3.3v1.5h-5v6.5l-.5 1-.5-1v-6.5h-5V12l3.3-3.3z"/></symbol>
+</svg>
+
+<div id="app">
+  <header class="titlebar">
+    <div class="brand">
+      <img class="brand-logo" src="favicon.ico" alt="">
+      <span class="brand-name">Tabularium</span>
+      <span class="brand-sub">提数归档台</span>
+    </div>
+    <div class="titlebar-mid">
+      <button id="workspace-btn" class="workspace-btn" title="切换工作区 (Ctrl+O)">
+        <svg class="icon"><use href="#i-folder-open"></use></svg>
+        <span id="workspace-name">选择工作区</span>
+        <svg class="icon chevron-down"><use href="#i-chevron"></use></svg>
+      </button>
+    </div>
+    <div class="titlebar-right">
+      <button id="tasks-btn" class="icon-btn" title="任务 / VSS 拉取" aria-label="任务">
+        <svg class="icon"><use href="#i-terminal"></use></svg>
+      </button>
+      <button id="weekly-btn" class="icon-btn" title="本周（编辑留痕与汇总）" aria-label="本周">
+        <svg class="icon"><use href="#i-week"></use></svg>
+      </button>
+      <button id="guide-btn" class="icon-btn" title="欢迎 / 使用指南" aria-label="欢迎与使用指南">
+        <svg class="icon"><use href="#i-book"></use></svg>
+      </button>
+      <button id="md-help-btn" class="icon-btn md-help-link" title="Markdown / Mermaid 语法速查 (F1)" aria-label="Markdown / Mermaid 语法速查">
+        <svg class="icon"><use href="#i-help"></use></svg>
+      </button>
+      <button id="theme-btn" class="icon-btn" title="切换明暗（右键跟随系统）">
+        <svg class="icon"><use href="#i-sun"></use></svg>
+      </button>
+      <button id="sidebar-btn" class="icon-btn" title="侧边栏 (Ctrl+B)">
+        <svg class="icon"><use href="#i-sidebar"></use></svg>
+      </button>
+      <button id="quit-btn" class="icon-btn" title="退出程序">
+        <svg class="icon"><use href="#i-power"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="body">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <div class="side-tabs">
+          <button id="side-files-btn" class="side-tab active">文件</button>
+          <button id="side-outline-btn" class="side-tab">大纲</button>
+          <button id="side-search-btn" class="side-tab">搜索</button>
+          <button id="side-refs-btn" class="side-tab" title="按表名查归档引用">引用</button>
+        </div>
+        <div class="sidebar-actions">
+          <button id="new-project-top-btn" class="icon-btn" title="新建项目文件夹（年份 / 项目）">
+            <svg class="icon"><use href="#i-plus"></use></svg>
+          </button>
+          <button id="sidebar-more-btn" class="icon-btn" title="文件操作" aria-haspopup="menu" aria-expanded="false">
+            <svg class="icon"><use href="#i-more"></use></svg>
+          </button>
+          <div id="sidebar-menu" class="side-menu hidden" role="menu">
+            <button id="new-project-btn" class="side-menu-item" role="menuitem">
+              <svg class="icon"><use href="#i-folder-plus"></use></svg><span>新建项目文件夹</span>
+            </button>
+            <button id="new-file-btn" class="side-menu-item" role="menuitem">
+              <svg class="icon"><use href="#i-plus"></use></svg><span>新建文件</span>
+            </button>
+            <button id="new-folder-btn" class="side-menu-item" role="menuitem">
+              <svg class="icon"><use href="#i-folder-plus"></use></svg><span>新建文件夹</span>
+            </button>
+            <button id="paste-btn" class="side-menu-item" role="menuitem">
+              <svg class="icon"><use href="#i-clipboard"></use></svg><span>粘贴文件</span>
+            </button>
+            <button id="mount-btn" class="side-menu-item" role="menuitem">
+              <svg class="icon"><use href="#i-folder"></use></svg><span>挂载只读目录</span>
+            </button>
+            <button id="frontmatter-btn" class="side-menu-item" role="menuitem">
+              <svg class="icon"><use href="#i-edit"></use></svg><span>补 front-matter</span>
+            </button>
+            <button id="trash-btn" class="side-menu-item" role="menuitem">
+              <svg class="icon"><use href="#i-trash"></use></svg><span>回收站</span>
+            </button>
+            <div class="side-menu-sep"></div>
+            <button id="refresh-btn" class="side-menu-item" role="menuitem">
+              <svg class="icon"><use href="#i-refresh"></use></svg><span>刷新</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="file-filter" class="file-filter">
+        <div class="search-filter-row">
+          <span class="search-filter-label">包含</span>
+          <input id="tree-include" class="search-filter" placeholder="2026/*.md 或 re:^2026/.*\.md$" title="按工作区相对路径筛选文件。默认 glob，* 可跨目录；re: 开头用正则" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="search-filter-row">
+          <span class="search-filter-label">排除</span>
+          <input id="tree-exclude" class="search-filter" placeholder="例如 *.sql 或 re:备份/" title="排除匹配的文件；语法同上" autocomplete="off" spellcheck="false">
+        </div>
+        <div id="tree-filter-meta" class="file-filter-meta"></div>
+      </div>
+      <div id="tree" class="tree"></div>
+      <div id="outline" class="tree hidden"></div>
+      <div id="search-panel" class="search-panel hidden">
+        <div class="search-box">
+          <div class="search-input-wrap">
+            <svg class="icon"><use href="#i-search"></use></svg>
+            <input id="search-input" class="search-input" placeholder="搜索工作区…" autocomplete="off" spellcheck="false">
+          </div>
+          <div id="search-history" class="search-history hidden"></div>
+          <div class="search-filter-row">
+            <span class="search-filter-label">包含</span>
+            <input id="search-include" class="search-filter" placeholder="2026/*.md 或 re:^2026/.*\.md$" title="按工作区相对路径过滤。默认 glob，* 可跨目录；re: 开头用正则" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="search-filter-row">
+            <span class="search-filter-label">排除</span>
+            <input id="search-exclude" class="search-filter" placeholder="例如 *.sql 或 re:备份/" title="排除匹配的文件；语法同上" autocomplete="off" spellcheck="false">
+          </div>
+          <label class="search-option">
+            <input type="checkbox" id="search-sql"> 只搜 SQL 块
+          </label>
+          <label class="search-option" title="DOCX / XLSX / WPS / ET / DOC / XLS；旧版 Office 首次转换较慢，之后再搜会命中缓存">
+            <input type="checkbox" id="search-office" checked> 包含办公文档
+          </label>
+          <label class="search-option">
+            <input type="checkbox" id="search-context"> 显示上下文
+          </label>
+          <div class="search-syntax">支持 tag:对账 · status:archived · dialect:gbase · year:2026</div>
+          <div class="search-meta-row"><div id="search-meta" class="search-meta"></div>
+            <button id="search-cancel" class="search-cancel hidden" title="取消本次搜索">取消</button></div>
+        </div>
+        <div id="search-results" class="search-results"></div>
+      </div>
+      <div id="refs-panel" class="search-panel hidden">
+        <div class="search-box">
+          <div class="search-input-wrap">
+            <svg class="icon"><use href="#i-search"></use></svg>
+            <input id="refs-input" class="search-input" placeholder="表名 / 字段名 / TABLE.COLUMN" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="refs-status-row">
+            <span id="refs-index" class="search-meta">索引未建立</span>
+            <button id="refs-rebuild" class="refs-rebuild" title="重新扫描工作区并建立表引用索引">重建</button>
+          </div>
+          <div id="refs-meta" class="search-meta"></div>
+        </div>
+        <div id="refs-results" class="search-results"></div>
+      </div>
+      <div class="sidebar-foot" id="sidebar-foot">未选择工作区</div>
+      <div id="sidebar-resizer" class="sidebar-resizer" title="拖动调整侧栏宽度；双击恢复默认"></div>
+    </aside>
+
+    <main class="main">
+      <div id="editor-toolbar" class="editor-toolbar hidden">
+        <div class="tabs-wrap">
+          <button id="tabs-scroll-left" class="tabs-scroll-btn tabs-scroll-left hidden" title="向左滚动标签" aria-label="向左滚动标签">
+            <svg class="icon tabs-scroll-icon" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </button>
+          <div id="tabs" class="tabs"></div>
+          <button id="tabs-scroll-right" class="tabs-scroll-btn tabs-scroll-right hidden" title="向右滚动标签" aria-label="向右滚动标签">
+            <svg class="icon tabs-scroll-icon" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </button>
+        </div>
+        <div id="editor-top-actions" class="editor-top-actions">
+          <button id="split-editor-btn" class="editor-top-btn hidden" title="双文件分屏">双屏</button>
+          <button id="preview-md-btn" class="editor-top-btn hidden" title="完整 Markdown 预览">预览</button>
+          <button id="live-preview-btn" class="editor-top-btn hidden" title="切换即时渲染 / 源码">即时</button>
+        </div>
+      </div>
+      <div id="doc-meta" class="doc-meta hidden"></div>
+
+      <section id="welcome" class="welcome">
+        <div class="welcome-page">
+          <header class="welcome-hero">
+            <div class="welcome-hero-main">
+              <div class="welcome-kicker">本地 · 离线 · 取数归档</div>
+              <h1 id="welcome-title">把每次取数，都留在该留的地方</h1>
+              <p id="welcome-desc">选一个总目录，按年份和项目归档。命令面板、SQL 结构、即时渲染、双文件分屏、本地历史和回收站都在本机，不上传。</p>
+            </div>
+            <button id="welcome-back" class="ghost-btn small-btn hidden">← 返回当前文件</button>
+          </header>
+
+          <div class="welcome-actions">
+            <button id="welcome-open" class="primary-btn">选择工作区</button>
+            <button id="welcome-switch" class="ghost-btn hidden">切换工作区</button>
+            <span id="welcome-workspace-state" class="welcome-workspace-state">还没有选择工作区</span>
+          </div>
+
+          <div class="welcome-assurance">
+            <span>不上传、不联网</span>
+            <span>不改原文件编码和换行</span>
+            <span>自动保存</span>
+          </div>
+
+          <section id="update-news" class="update-news hidden" aria-label="更新新闻">
+            <div class="update-news-art" aria-hidden="true">
+              <span class="update-news-art-kicker">TABULARIUM</span>
+              <span id="update-news-version" class="update-news-art-version">0.6.1</span>
+              <span class="update-news-art-rule"></span>
+              <span class="update-news-art-rule short"></span>
+              <span class="update-news-art-cat">▦</span>
+            </div>
+            <div class="update-news-copy">
+              <div class="update-news-meta">
+                <span class="update-news-badge">NEW</span>
+                <span id="update-news-date">2026.12.07</span>
+              </div>
+              <h2 id="update-news-title">更新新闻</h2>
+              <p id="update-news-summary"></p>
+              <button id="update-news-btn" class="ghost-btn small-btn">查看更新内容</button>
+            </div>
+          </section>
+
+          <section class="welcome-section">
+            <div class="welcome-section-head">
+              <h2>第一次用，四步就够</h2>
+              <span>不用先看说明书，跟着做就行</span>
+            </div>
+            <div class="welcome-steps">
+              <div class="welcome-step">
+                <b>1</b>
+                <div><strong>选一个总目录</strong><p>比如 ts。以后所有年份和项目都放在它下面，随时能切换。</p></div>
+              </div>
+              <div class="welcome-step">
+                <b>2</b>
+                <div><strong>新建项目文件夹</strong><p>点侧栏右上角的 <span class="welcome-inline-plus">+</span>，选年份、填项目名，比如 2026 / 订单口径。</p></div>
+              </div>
+              <div class="welcome-step">
+                <b>3</b>
+                <div><strong>把东西放进去，开始写</strong><p>系统文件、需求、审批直接拖进窗口或 Ctrl+V；脚本写在自动建好的脚本文件里。</p></div>
+              </div>
+              <div class="welcome-step">
+                <b>4</b>
+                <div><strong>找不到功能，按 Ctrl+Shift+P</strong><p>保存、格式化、SQL 片段、本地历史、全工作区替换、周报和主题，都可以搜出来。</p></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="welcome-section">
+            <div class="welcome-section-head">
+              <h2>一个项目文件夹里，可以放这些</h2>
+              <span>常用的都在一个地方</span>
+            </div>
+            <div class="welcome-grid">
+              <article class="welcome-feature">
+                <div class="welcome-feature-icon folder"><svg class="icon"><use href="#i-folder"></use></svg></div>
+                <h3>系统文件、需求、审批</h3>
+                <p>Word、Excel、PDF、WPS、压缩包都行。原文件保持原样，不转格式、不改编码。</p>
+              </article>
+              <article class="welcome-feature">
+                <div class="welcome-feature-icon edit"><svg class="icon"><use href="#i-edit"></use></svg></div>
+                <h3>写脚本 / SQL</h3>
+                <p>Markdown + SQL 高亮，SQL 结构大纲、轻量格式化、8 个常用片段；停手 3 秒自动保存。</p>
+              </article>
+              <article class="welcome-feature">
+                <div class="welcome-feature-icon search"><svg class="icon"><use href="#i-search"></use></svg></div>
+                <h3>找得快</h3>
+                <p>Ctrl+Shift+P 命令面板，Ctrl+P 按文件名打开；全工作区搜索连 Word / Excel 里的文字也能搜。</p>
+              </article>
+              <article class="welcome-feature">
+                <div class="welcome-feature-icon preview"><svg class="icon"><use href="#i-sidebar"></use></svg></div>
+                <h3>即时渲染 / 双屏</h3>
+                <p>Markdown 默认即时渲染，右上角「预览」看完整表格和 Mermaid；「双屏」并排两个真实文件，右边用快速打开选。</p>
+              </article>
+              <article class="welcome-feature">
+                <div class="welcome-feature-icon history"><svg class="icon"><use href="#i-archive"></use></svg></div>
+                <h3>历史 / 回收站</h3>
+                <p>每次保存前留快照，能看 diff 并恢复；删除的文件进回收站，可以从侧栏「⋯」里找回来。</p>
+              </article>
+              <article class="welcome-feature">
+                <div class="welcome-feature-icon focus"><svg class="icon"><use href="#i-pin"></use></svg></div>
+                <h3>专注 / 打字机</h3>
+                <p>Alt+Z 只保留光标附近几行；Alt+T 让光标行居中。状态栏还显示字数和选中字数。</p>
+              </article>
+              <article class="welcome-feature">
+                <div class="welcome-feature-icon week"><svg class="icon"><use href="#i-week"></use></svg></div>
+                <h3>每周留痕</h3>
+                <p>本周保存了多少次、动过哪些文件、归档了什么，自动整理成一页周报，可直接改、导出 CSV / HTML。</p>
+              </article>
+              <article class="welcome-feature">
+                <div class="welcome-feature-icon terminal"><svg class="icon"><use href="#i-terminal"></use></svg></div>
+                <h3>VSS / 任务</h3>
+                <p>如果你们用 VSS，可以导入 tasks.json 拉取旧脚本、看变更和备份；不用的话忽略这块就行。</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="welcome-section welcome-section-tight">
+            <div class="welcome-section-head">
+              <h2>常用的几个键</h2>
+              <span>记不住也没关系，命令面板都能搜</span>
+            </div>
+            <div class="welcome-keys">
+              <span><kbd>Ctrl+Shift+P</kbd> 命令面板</span>
+              <span><kbd>Ctrl+P</kbd> 快速打开</span>
+              <span><kbd>Ctrl+\</kbd> 双文件分屏</span>
+              <span><kbd>Alt+Z</kbd> 专注模式</span>
+              <span><kbd>Ctrl+S</kbd> 保存</span>
+              <span><kbd>Ctrl+G</kbd> 跳行</span>
+              <span><kbd>F1</kbd> 语法速查</span>
+            </div>
+          </section>
+
+          <div class="welcome-bottom">
+            <div id="welcome-recent" class="welcome-recent"></div>
+            <div class="welcome-privacy">
+              <strong>你的文件一直在这台电脑上</strong>
+              <p>应用只在本机开一个服务，不上传、不联网；数据目录就在 exe 旁边的 data 文件夹。换电脑时整个目录拷走即可。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="editor-area" class="editor-area hidden">
+        <div id="pin-pane" class="pin-pane hidden">
+          <div class="pin-head">
+            <svg class="icon pin-icon"><use href="#i-pin"></use></svg>
+            <strong>需求参考</strong>
+            <span id="pin-meta" class="pin-meta"></span>
+            <span class="pin-spacer"></span>
+            <button id="pin-size" class="pin-action" title="展开或收起需求区">展开</button>
+            <button id="pin-jump" class="pin-action" title="跳到文档顶部编辑">编辑顶部</button>
+            <button id="pin-close" class="pin-icon-btn" title="取消钉住">
+              <svg class="icon"><use href="#i-close"></use></svg>
+            </button>
+          </div>
+          <div id="pin-body" class="pin-body markdown-body"></div>
+        </div>
+        <div class="editor-split" id="editor-split">
+          <div id="editor-host" class="editor-host"></div>
+          <div id="editor-pane-right" class="editor-pane-right hidden">
+            <div class="pane-head">
+              <span id="pane-right-name" class="pane-name">选择右侧文件…</span>
+              <button id="pane-right-open" class="pane-action">选择</button>
+              <button id="pane-right-close" class="pane-action" title="关闭右侧">×</button>
+            </div>
+            <div id="editor-host-2" class="editor-host"></div>
+          </div>
+          <div id="preview-pane" class="preview-pane hidden">
+            <article id="preview" class="markdown-body"></article>
+          </div>
+        </div>
+        <div id="find-bar" class="find-bar hidden" role="search" aria-label="查找替换">
+          <div class="find-row">
+            <input id="find-input" class="find-input" placeholder="查找" autocomplete="off" spellcheck="false">
+            <span id="find-count" class="find-count">0 / 0</span>
+            <button id="find-prev" class="find-icon" title="上一个（Shift+Enter / Shift+F3）">↑</button>
+            <button id="find-next" class="find-icon" title="下一个（Enter / F3）">↓</button>
+            <button id="find-replace-toggle" class="find-icon" title="显示替换框（Ctrl+H）">⇄</button>
+            <button id="find-close" class="find-icon" title="关闭（Esc）">×</button>
+          </div>
+          <div class="find-row find-options">
+            <label class="find-check"><input id="find-case" type="checkbox"> Aa</label>
+            <label class="find-check"><input id="find-regex" type="checkbox"> .*</label>
+            <span id="find-error" class="find-error"></span>
+          </div>
+          <div id="replace-row" class="find-row hidden">
+            <input id="replace-input" class="find-input" placeholder="替换为" autocomplete="off" spellcheck="false">
+            <button id="replace-one" class="find-action">替换</button>
+            <button id="replace-all" class="find-action">全部</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="doc-preview" class="doc-preview hidden">
+        <div class="doc-preview-head">
+          <div class="doc-preview-title" id="doc-preview-title">文档预览</div>
+          <div class="doc-preview-actions">
+            <button id="doc-external" class="ghost-btn small-btn">用系统程序打开</button>
+            <button id="doc-close" class="icon-btn" title="关闭预览">
+              <svg class="icon"><use href="#i-close"></use></svg>
+            </button>
+          </div>
+        </div>
+        <div id="doc-preview-body" class="doc-preview-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span id="st-path" class="st-item st-path">未打开文件</span>
+    <span id="st-pos" class="st-item">行 1，列 1</span>
+    <span class="st-item" id="st-mode">M0</span>
+    <span id="st-count" class="st-item st-count"></span>
+    <span class="st-spacer"></span>
+    <span id="sql-actions" class="st-sql hidden">
+      <button id="copy-sql" class="st-btn" title="复制光标所在的 SQL 块">复制 SQL 块</button>
+      <button id="sql-menu-btn" class="st-btn st-caret" title="更多 SQL 操作" aria-haspopup="menu" aria-expanded="false">▾</button>
+      <div id="sql-menu" class="sql-menu hidden" role="menu">
+        <button id="sql-save-block" class="sql-menu-item" role="menuitem">当前块另存为 .sql</button>
+        <button id="sql-save-all" class="sql-menu-item" role="menuitem">抽出全文所有 SQL</button>
+      </div>
+    </span>
+    <button id="view-btn" class="st-btn hidden" title="切换分屏预览">分屏</button>
+    <button id="pin-btn" class="st-btn hidden" title="在编辑区上方固定显示顶部需求" aria-pressed="false">钉住需求</button>
+    <button id="sync-btn" class="st-btn hidden" title="同步 Markdown 分屏滚动">同步滚动</button>
+    <button id="st-readonly" class="st-btn hidden" title="解除只读">只读 · 解除</button>
+    <select id="st-dialect" class="st-select" title="SQL 方言（默认 GBase 9.5）">
+      <option value="oracle">Oracle</option>
+      <option value="mysql">MySQL</option>
+      <option value="gbase" selected>GBase 9.5</option>
+      <option value="gauss">GaussDB</option>
+    </select>
+    <select id="st-encoding" class="st-select" title="编码">
+      <option value="utf-8">UTF-8</option>
+      <option value="utf-8-sig">UTF-8 BOM</option>
+      <option value="gb18030">GBK / GB18030</option>
+      <option value="utf-16-le">UTF-16 LE</option>
+      <option value="utf-16-be">UTF-16 BE</option>
+      <option value="latin-1">Latin-1</option>
+    </select>
+    <select id="st-eol" class="st-select" title="换行符">
+      <option value="lf">LF</option>
+      <option value="crlf">CRLF</option>
+    </select>
+    <span id="st-dirty" class="st-item">未打开</span>
+    <button id="bookmark-chip" class="st-btn hidden" title="行书签">书签</button>
+    <button id="search-hit-chip" class="st-btn hidden" title="清除文件内搜索高亮">高亮</button>
+    <button id="minimap-btn" class="st-btn" title="切换代码缩略图">缩略图</button>
+    <span id="st-font" class="st-item">15px</span>
+    <span id="project-wrap" class="project-wrap hidden">
+      <button id="project-chip" class="st-btn project-chip" title="当前项目卷宗" aria-haspopup="dialog" aria-expanded="false">
+        <span class="project-seal">卷</span><span id="project-chip-label">卷宗</span>
+      </button>
+      <div id="project-pop" class="project-pop hidden" role="dialog" aria-label="项目卷宗"></div>
+    </span>
+    <span id="honor-wrap" class="honor-wrap hidden">
+      <button id="honor-chip" class="st-btn honor-chip" title="功名簿" aria-haspopup="dialog" aria-expanded="false">
+        <span id="honor-seal" class="honor-seal">文</span><span id="honor-chip-label">功名</span>
+      </button>
+      <div id="honor-pop" class="honor-pop hidden" role="dialog" aria-label="功名簿"></div>
+    </span>
+    <span id="version-wrap" class="version-wrap">
+      <button id="version-chip" class="st-btn version-chip" title="版本信息" aria-haspopup="dialog" aria-expanded="false">v…</button>
+      <div id="version-pop" class="version-pop hidden" role="dialog" aria-label="版本信息"></div>
+    </span>
+  </footer>
+</div>
+
+<div id="ref-peek" class="ref-peek hidden" role="region" aria-label="字段参考"></div>
+<div id="hint-palette" class="hint-palette hidden" role="dialog" aria-label="智能联想">
+  <div class="hint-palette-head">
+    <span class="hint-palette-mark">ALT /</span>
+    <input id="hint-palette-input" class="hint-palette-input" placeholder="输入关键词，空格分隔；例如 FH 19" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <span id="hint-palette-count" class="hint-palette-count">0 条</span>
+  </div>
+  <div id="hint-palette-list" class="hint-palette-list" role="listbox" aria-label="联想候选"></div>
+  <div class="hint-palette-foot">
+    <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+    <span><kbd>Enter</kbd> 插入</span>
+    <span><kbd>Esc</kbd> 关闭</span>
+    <span class="hint-palette-foot-note">语法 → 本地 → 表 → 字段</span>
+  </div>
+</div>
+<div id="toasts" class="toasts"></div>
+<div id="modal-root" class="modal-root hidden"></div>
+<div id="context-menu" class="context-menu hidden" role="menu"></div>
+
+<script src="vendor/codemirror/lib/codemirror.js" defer></script>
+<script src="vendor/codemirror/mode/xml/xml.js" defer></script>
+<script src="vendor/codemirror/mode/meta.js" defer></script>
+<script src="vendor/codemirror/mode/javascript/javascript.js" defer></script>
+<script src="vendor/codemirror/mode/yaml/yaml.js" defer></script>
+<script src="vendor/codemirror/mode/markdown/markdown.js" defer></script>
+<script src="vendor/codemirror/mode/sql/sql.js" defer></script>
+<script src="vendor/codemirror/addon/mode/overlay.js" defer></script>
+<script src="vendor/codemirror/addon/edit/matchbrackets.js" defer></script>
+<script src="vendor/codemirror/addon/edit/closebrackets.js" defer></script>
+<script src="vendor/codemirror/addon/edit/continuelist.js" defer></script>
+<script src="vendor/codemirror/addon/selection/active-line.js" defer></script>
+<script src="vendor/codemirror/addon/fold/foldcode.js" defer></script>
+<script src="vendor/codemirror/addon/fold/foldgutter.js" defer></script>
+<script src="vendor/codemirror/addon/fold/brace-fold.js" defer></script>
+<script src="vendor/codemirror/addon/fold/markdown-fold.js" defer></script>
+<script src="vendor/codemirror/addon/fold/xml-fold.js" defer></script>
+<script src="vendor/codemirror/addon/search/searchcursor.js" defer></script>
+<script src="vendor/codemirror/addon/search/search.js" defer></script>
+<script src="vendor/codemirror/addon/dialog/dialog.js" defer></script>
+<script src="vendor/codemirror/addon/comment/comment.js" defer></script>
+<script src="vendor/codemirror/addon/hint/show-hint.js" defer></script>
+<script src="vendor/mermaid/mermaid.min.js" defer></script>
+<script src="vendor/marked/marked.min.js" defer></script>
+<script src="vendor/dompurify/purify.min.js" defer></script>
+<script src="js/sqlwords.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>

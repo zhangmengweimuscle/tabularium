@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Tabularium">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#37312B"/>
+      <stop offset="1" stop-color="#201C18"/>
+    </linearGradient>
+  </defs>
+  <rect x="15" y="15" width="994" height="994" rx="219" fill="url(#bg)"/>
+  <rect x="108" y="108" width="381" height="381" rx="107" fill="#F2EAD9"/>
+  <rect x="535" y="108" width="381" height="381" rx="107" fill="#D9783A"/>
+  <rect x="108" y="535" width="381" height="381" rx="107" fill="#F2EAD9"/>
+  <rect x="535" y="535" width="381" height="381" rx="107" fill="#F2EAD9"/>
+</svg>

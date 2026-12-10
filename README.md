@@ -1,0 +1,151 @@
+# Tabularium · 提数归档台
+
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-4b5563)
+![Chrome](https://img.shields.io/badge/Chrome-90%2B-4285f4)
+![License](https://img.shields.io/badge/license-MIT-2f6f4e)
+
+> 把每一次取数，都留在该留的地方。
+
+Tabularium 是一个面向 Windows 的离线数据提取脚本编辑器：用 Markdown 记录需求、嵌 SQL、按年份 / 项目归档，同时提供全文搜索、表引用、字段联想、双屏编辑、本地历史和每周留痕。
+
+它不连接数据库，不上传文件，不需要账号。默认以单文件便携 exe 运行，所有数据都在本机。
+
+<p align="center">
+  <img src="docs/shots/welcome-075.png" alt="Tabularium 欢迎页" width="900">
+</p>
+
+## 适合谁
+
+- 经常写长 SQL、需要把需求 / 口径 / 结论和脚本放在同一篇 Markdown 里的人
+- 按「年份 / 项目」保存取数记录，需要快速翻旧案例的人
+- 在内网 / 离线环境工作，不希望把业务内容上传到在线笔记或 AI 工具的人
+- 想要一个比记事本更懂 SQL、又比 IDE 更轻的 Windows 工具的人
+
+## 功能
+
+### 编辑与阅读
+
+- Markdown / SQL 高亮，GBase 9.5、Oracle、MySQL、GaussDB 四方言
+- 即时渲染 Markdown：标题、加粗、链接、任务框、表格、Mermaid 图表
+- 4 个空格缩进，Tab / Shift+Tab、代码片段、SQL 格式化统一
+- 完整预览、结构大纲、双文件分屏、顶部标签横向滚动
+- `Alt+/` 智能联想：SQL 语法 → 本地标识符 → 表名 → 字段
+- 双击 / 选中一个词，全文同词高亮；`Ctrl+Shift+L` 选中全部
+- 缩略图、专注模式、打字机模式、括号配色、行书签
+
+### 归档与查找
+
+- 自选工作区，按「年 → 项目 → 文件」浏览
+- 全工作区搜索，支持标签 / 状态 / 方言 / 年份 / 项目 / 路径过滤
+- 跨文件表引用索引，支持 `TABLE.COLUMN` 字段级反查
+- 本地历史快照、差异对比、回收站恢复
+- 文件归档、项目文件夹、front-matter 向导
+- 本周留痕 / 周报：保存、文件、行数、Top 表名 / 标签 / 搜索
+
+### 工具与集成
+
+- 本地任务面板：导入 `.vscode/tasks.json`，运行 VSS 拉取
+- 任务快照、变更清单、单文件恢复、整目录回滚
+- VSS 凭据用 Windows DPAPI 保存，只存密文
+- 收藏夹：搜索、标签、方向键选择；用系统默认 Chrome 配置打开，复用现有登录态
+- DBLINK 速查：`data/dblink.md` 手工维护，`Alt+D` 快速插入 `@dblink`
+- Markdown / Mermaid 语法速查 `F1`
+
+## 截图
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/shots/preview-074.png" alt="Markdown 完整预览">
+      <br><sub>近全屏 Markdown 预览，正文最大 1040px</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/shots/outline-074.png" alt="结构大纲">
+      <br><sub>标题 / SQL 块共用结构大纲</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/shots/hint-palette-079.png" alt="Alt+/ 智能联想">
+      <br><sub>Alt+/ 智能联想，输入 FH 19 锁定项目号</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/shots/minimap-dark-079.png" alt="暗色缩略图">
+      <br><sub>暗色缩略图跟随正文配色</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <img src="docs/shots/m4-weekly.png" alt="本周留痕">
+      <br><sub>本周留痕：保存、文件、行数、Top 表名 / 标签 / 常用搜索</sub>
+    </td>
+  </tr>
+</table>
+
+## 快速开始
+
+### 直接使用
+
+1. 在 [Releases](../../releases/latest) 下载 `Tabularium_*.zip` 或 `Tabularium.exe`
+2. 解压到任意本地目录
+3. 双击 `Tabularium.exe`
+4. 首次启动选择工作区；之后会恢复上次打开的标签和位置
+
+`data/` 会生成在 exe 旁边，保存配置、历史、索引和日志。升级时保留 `data/` 即可。
+
+> 目标环境：Windows 10/11 x64，Chrome 90+。应用会以 Chrome 独立窗口运行，只监听 `127.0.0.1`。
+
+### 从源码运行
+
+```powershell
+python --version   # Python 3.11+
+python tabularium.py --port 7788
+```
+
+### 构建便携 exe
+
+```powershell
+pip install pyinstaller==6.11.1
+powershell -ExecutionPolicy Bypass -File tools\build_exe.ps1
+```
+
+产物为 `dist\Tabularium.exe`，单文件、无控制台。
+
+## 快捷键
+
+| 操作 | 快捷键 |
+|---|---|
+| 保存 | `Ctrl+S` |
+| 快速打开 | `Ctrl+P` |
+| 命令面板 | `Ctrl+Shift+P` |
+| 查找 / 替换 | `Ctrl+F` / `Ctrl+H` |
+| 工作区搜索 | `Ctrl+Shift+F` |
+| 智能联想 | `Alt+/` |
+| 切换文档 | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+| 选中同词全部 | `Ctrl+Shift+L` |
+| 下方 / 上方插入行 | `Ctrl+Enter` / `Ctrl+Shift+Enter` |
+| 双文件分屏 | `Ctrl+\` |
+| 收藏夹 | `Alt+B` |
+| 插入 DBLINK | `Alt+D` |
+| 语法速查 | `F1` |
+
+## 数据与隐私
+
+- 只监听本机 `127.0.0.1`，使用随机 token 和 Host / Origin 校验
+- 不上传文件，不请求在线模型，不依赖云服务
+- 收藏夹和 DBLINK 也不写浏览器 profile；DBLINK 只存在 `data/dblink.md`
+- 任务、历史、索引、配置都在 `data/`，可直接备份或迁移
+
+## 设计文档
+
+- [原始需求 v0.1](docs/需求-v0.1.md) · [v0.2](docs/需求-v0.2.md) · [v0.3](docs/需求-v0.3.md)
+- [第三方组件与许可](THIRD-PARTY.md)
+- [图标与命名说明](docs/icons/)
+
+## 许可
+
+Tabularium 以 MIT License 发布。内置的 CodeMirror、marked、Mermaid、DOMPurify 等第三方组件遵循各自许可，详见 [THIRD-PARTY.md](THIRD-PARTY.md)。
+
+## 说明
+
+Tabularium 目前面向个人 / 小团队的本地归档工作流，优先保证离线、可迁移、文件格式不被强制改变。不是数据库客户端，也不会执行 SQL；它专注于把「需求 → 脚本 → 结论 → 留痕」放在一个可检索的地方。
