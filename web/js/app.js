@@ -143,6 +143,7 @@
     modalCancel: null,
     modalNoAnim: false,
     openOrigin: null,
+    openSeq: 0,
     paperToken: 0,
     paperGhost: null,
     paperAnim: null,
@@ -1256,6 +1257,7 @@
   function onBookmarkEditorChange(cm, change) {
     var tab = activeTab();
     if (!tab || tab.loading || !state.bookmarkActive.length || !change) return;
+    if (cm && cm.__tabPath && cm.__tabPath !== tab.path) return;
     if (change.origin === 'setValue') return;
     var from = change.from.line;
     var to = change.to.line;
@@ -2009,42 +2011,44 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.7.17',
-    release: '2026.12.11.47',
+    version: '0.7.18',
+    release: '2026.12.11.48',
     date: '2026.12.11',
-    title: '更新新闻：SQL 模板操作行、DBLINK 编辑器和内网兼容',
-    summary: 'SQL 模板弹窗恢复到 900px，删除按钮不再被挤扁，底栏固定、正文独立滚动；DBLINK 编辑区改为近全屏并可拖拽；历史 data 目录可直接沿用。此版为内网测试包。',
+    title: '更新新闻：Ctrl+Tab 保存一致性、浮层快捷键隔离',
+    summary: '修复快速切换标签后保存到错误标签的竞态；弹窗打开时屏蔽编辑器快捷键；重载、替换、重命名、快速打开和切换工作区等异步路径增加路径与内容校验。此版为内网测试包。',
     sections: [
-      {
-        title: '新增 / 改进',
-        items: [
-          'SQL 模板弹窗实际宽度从被覆盖的 660px 恢复到 900px，右侧操作行不再只剩 354px。',
-          '「删除当前模板」固定 30px 高并垂直居中，不参与 flex 收缩，文字不会再越过按钮底边。',
-          'SQL 模板正文区撑满弹窗，底栏固定；窗口矮时只滚动中间内容，不会把底部顶出屏幕。',
-          'F1 DBLINK 的快速插入 / 编辑按钮固定在标题右侧；编辑区改为近全屏、最小 260px，可纵向拖拽。'
-        ]
-      },
       {
         title: '修复',
         items: [
-          '修正 `.modal.wide` 覆盖 SQL 模板 900px 宽度的问题，并给 `.modal-body` 补 `flex: 1`。',
-          '修正内网字体 / 缩放差异下按钮行拥挤、换行和底部溢出的问题。',
-          '历史 DATA 目录没有 `data/sql-snippets.json` 时自动生成 8 个默认模板，不改动 config、dblink、favorites。'
+          '每个编辑器实例绑定自己的文件路径；切换标签后，旧的 change 事件不会再把内容写入新标签。',
+          '保存冲突弹窗打开后，Ctrl+Tab / Ctrl+S 等编辑器快捷键不再穿透；确认按钮默认聚焦「取消」，避免误覆盖。',
+          '409 覆盖重试固定原标签和原文内容，不再用回调时的 activeTab；取消重载只在内容没有继续变化时覆盖编辑器。',
+          '替换、front-matter、重命名 / 归档、快速打开、切换工作区等异步路径不再用“当前 active”错配文件。'
         ]
       },
       {
         title: '验证',
         items: [
-          '1440 / 1120 / 900 / 760 / 700 宽度实测：删除按钮保持 30px，底栏可见，页面无横向溢出。',
-          'DBLINK 编辑区 1440 宽实测 938×608；900 宽实测 802×424。',
-          '旧 DATA 目录实测自动生成 8 个模板，新增自定义 LOAD 后重启仍可读取，原有文件哈希不变。'
+          '快速 Ctrl+Tab + Ctrl+S 40 轮压力测试：每次保存的 path 与内容都属于同一个文件，没有串写。',
+          '强制外部修改触发 409，弹窗期间 Ctrl+Tab 不生效；强制切到另一标签后确认覆盖，仍只写原文件。',
+          '分屏左右编辑 / 保存、Alt+B / Alt+D / F1 浮层快捷键隔离均实测通过。'
         ]
       }
     ],
-    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.16_pre.exe。0.7.17 暂未发布 GitHub release。'
+    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.17_pre.exe。0.7.18 暂未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.7.17',
+      date: '2026.12.11',
+      title: 'SQL 模板弹窗、DBLINK 编辑器和内网兼容',
+      items: [
+        'SQL 模板弹窗恢复 900px 宽，底栏固定，删除按钮不再被挤扁。',
+        'DBLINK 编辑区改为近全屏、可纵向拖拽。',
+        '历史 data 目录自动生成 sql-snippets.json，不改动已有文件。'
+      ]
+    },
     {
       version: '0.7.16',
       date: '2026.12.10',
@@ -2924,6 +2928,7 @@
     state.selectedDir = '';
     state.tabs = [];
     state.active = '';
+    state.openSeq = 0;
     state.tabMru = [];
     state.tabCycle = null;
     state.primaryPath = '';
@@ -3009,6 +3014,10 @@
 
   function openWorkspace(path) {
     if (!path) { toast('请输入目录路径', 'error'); return; }
+    if (state.tabs.some(function (tab) { return tab.savePromise; })) {
+      toast('正在保存文件，请保存完成后再切换工作区', 'error');
+      return;
+    }
     if (state.tabs.some(function (tab) { return tab.dirty; })) {
       confirmModal('切换工作区？', '当前有未保存的修改，切换后会丢失。').then(function (ok) {
         if (ok) doOpenWorkspace(path);
@@ -3746,6 +3755,26 @@
     return null;
   }
 
+  function remapPath(path, oldPath, newPath) {
+    if (!path) return path;
+    if (path === oldPath) return newPath;
+    if (path.indexOf(oldPath + '/') === 0) return newPath + path.slice(oldPath.length);
+    return path;
+  }
+
+  function remapOpenPaths(oldPath, newPath) {
+    state.tabs.forEach(function (tab) {
+      tab.path = remapPath(tab.path, oldPath, newPath);
+      tab.name = baseName(tab.path);
+    });
+    state.active = remapPath(state.active, oldPath, newPath);
+    state.primaryPath = remapPath(state.primaryPath, oldPath, newPath);
+    state.secondaryPath = remapPath(state.secondaryPath, oldPath, newPath);
+    [state.cm1, state.cm2].forEach(function (cm) {
+      if (cm && cm.__tabPath) cm.__tabPath = remapPath(cm.__tabPath, oldPath, newPath);
+    });
+  }
+
   function activeTab() {
     return tabByPath(state.active);
   }
@@ -3780,6 +3809,7 @@
   }
 
   function cycleEditorTab(direction) {
+    if (!$('#modal-root').classList.contains('hidden')) return;
     if (state.tabs.length < 2) return;
     var now = Date.now();
     if (!state.tabCycle || now - state.tabCycle.at > 1200) {
@@ -4098,7 +4128,7 @@
     state.cm2.on('mousedown', function () { focusPane('right'); });
     state.cm2.on('focus', function () { focusPane('right'); });
     state.cm2.on('change', function () {
-      if (state.activePane === 'right') onEditorChange();
+      if (state.activePane === 'right') onEditorChange(state.cm2);
       scheduleLayoutMarks();
     });
     state.cm2.on('cursorActivity', function () {
@@ -4130,6 +4160,7 @@
     state.activePane = pane;
     state.cm = pane === 'right' ? state.cm2 : state.cm1;
     state.active = pane === 'right' ? state.secondaryPath : state.primaryPath;
+    if (state.cm) state.cm.__tabPath = state.active;
     clearOccurrenceMarks();
     scheduleOccurrenceHighlight();
     updateStatus();
@@ -4565,6 +4596,8 @@
       openDocPreview(path);
       return Promise.resolve(null);
     }
+    var requestId = options.activate === false ? 0 : ++state.openSeq;
+    var workspaceAtStart = state.workspace;
     var existing = tabByPath(path);
     if (existing) {
       if (options.activate !== false) activateTab(path, options);
@@ -4572,7 +4605,13 @@
     }
     var origin = options.activate === false ? null : (options.origin || takeOpenOrigin());
     return api.get(withQuery('/api/file', 'path', path)).then(function (data) {
+      if (state.workspace !== workspaceAtStart) return null;
       var file = data.file;
+      var current = tabByPath(file.path);
+      if (current) {
+        if (options.activate !== false && requestId === state.openSeq) activateTab(current.path, options);
+        return current;
+      }
       var tab = {
         path: file.path,
         name: baseName(file.path),
@@ -4593,7 +4632,7 @@
       };
       state.tabs.push(tab);
       renderTabs();
-      if (options.activate !== false) {
+      if (options.activate !== false && requestId === state.openSeq) {
         activateTab(tab.path, { paper: !!origin, origin: origin, pane: options.pane });
       }
       if (!options.silent) saveStateSoon();
@@ -4768,6 +4807,7 @@
 
   function rememberEditorPosition(tab) {
     if (!tab || !state.cm) return;
+    if (state.cm.__tabPath && state.cm.__tabPath !== tab.path) return;
     tab.text = state.cm.getValue();
     tab.cursor = state.cm.getCursor();
     var info = state.cm.getScrollInfo();
@@ -4805,6 +4845,7 @@
     if (previous && previous.dirty && !previous.readonly) saveActive(false, { auto: true });
     var host = pane === 'right' ? $('#editor-host-2') : $('#editor-host');
     state.cm = pane === 'right' ? state.cm2 : state.cm1;
+    if (state.cm) state.cm.__tabPath = path;
     var canMotion = motionAllowed() && state.bootHidden && !state.restoring;
     if (state.editorAnim) {
       try { state.editorAnim.cancel(); } catch (err) { /* ignore */ }
@@ -4958,13 +4999,15 @@
     saveStateSoon();
   }
 
-  function onEditorChange() {
+  function onEditorChange(cm) {
     if (state.columnKeyMode) endColumnKeyboard(false);
+    var editor = cm || state.cm;
     var tab = activeTab();
-    if (!tab || tab.loading || !state.cm) return;
+    if (!tab || tab.loading || !editor) return;
+    if (editor.__tabPath && editor.__tabPath !== tab.path) return;
     if (state.findOpen && !state.findUpdating) scheduleFind();
     state.hintCache = null;
-    tab.text = state.cm.getValue();
+    tab.text = editor.getValue();
     var wasDirty = tab.dirty;
     tab.dirty = tab.text !== tab.savedText;
     if (wasDirty !== tab.dirty) renderTabs();
@@ -4978,6 +5021,7 @@
   function updateTabDirty() {
     var tab = activeTab();
     if (!tab || !state.cm) return;
+    if (state.cm.__tabPath && state.cm.__tabPath !== tab.path) return;
     var wasDirty = tab.dirty;
     tab.dirty = state.cm.getValue() !== tab.savedText;
     if (wasDirty !== tab.dirty) renderTabs();
@@ -5008,10 +5052,9 @@
     });
   }
 
-  function saveActive(force, options) {
+  function saveTab(tab, text, force, options) {
     options = options || {};
-    var tab = activeTab();
-    if (!tab || !state.cm) return;
+    if (!tab) return;
     if (tab.readonly) {
       if (tab.mount) {
         if (!options.auto) saveMountToInbox(tab);
@@ -5021,10 +5064,11 @@
       return;
     }
     if (tab.savePromise) {
-      if (!options.auto) tab.pendingSave = { force: force, options: options };
+      if (!options.auto) tab.pendingSave = { text: text, force: force, options: options };
       return tab.savePromise;
     }
-    var text = state.cm.getValue();
+    if (typeof text !== 'string') text = tab.text || '';
+    tab.text = text;
     var payload = {
       path: tab.path,
       text: text,
@@ -5034,14 +5078,21 @@
     };
     var finishSave = function () {
       tab.savePromise = null;
-      if (tab.pendingSave && activeTab() === tab) {
+      if (tab.pendingSave && tabByPath(tab.path) === tab) {
         var pending = tab.pendingSave;
         tab.pendingSave = null;
-        setTimeout(function () { saveActive(pending.force, pending.options); }, 0);
+        var latest = (activeTab() === tab && state.cm &&
+          (!state.cm.__tabPath || state.cm.__tabPath === tab.path))
+          ? state.cm.getValue() : (tab.text || pending.text);
+        setTimeout(function () {
+          saveTab(tab, latest, pending.force, pending.options);
+        }, 0);
       }
     };
     var request = api.put('/api/file', payload).then(function (data) {
-      var current = (activeTab() === tab && state.cm) ? state.cm.getValue() : tab.text;
+      var editorMatches = activeTab() === tab && state.cm &&
+        (!state.cm.__tabPath || state.cm.__tabPath === tab.path);
+      var current = editorMatches ? state.cm.getValue() : (tab.text || text);
       tab.text = current;
       tab.savedText = text;
       tab.mtime = data.file.mtime;
@@ -5060,13 +5111,21 @@
       if (!options.auto) toast('已保存', 'ok');
     }).catch(function (err) {
       if (err.status === 409) {
+        tab.pendingSave = null;
         if (options.auto) {
           toast('文件已在外部修改，自动保存已暂停', 'error');
           return;
         }
         confirmModal('文件已在外部修改', '保存前它被别的程序改过了。仍然用当前内容覆盖吗？').then(function (ok) {
-          if (ok) saveActive(true);
-          else reloadActive();
+          if (tabByPath(tab.path) !== tab) return;
+          if (!ok) {
+            reloadTab(tab);
+            return;
+          }
+          var latest = (activeTab() === tab && state.cm &&
+            (!state.cm.__tabPath || state.cm.__tabPath === tab.path))
+            ? state.cm.getValue() : (tab.text || text);
+          saveTab(tab, latest, true, { auto: false });
         });
       } else {
         if (!options.auto) toast(err.message, 'error');
@@ -5076,10 +5135,36 @@
     return tab.savePromise;
   }
 
-  function reloadActive() {
+  function saveActive(force, options) {
+    options = options || {};
     var tab = activeTab();
+    if (!tab || !state.cm) return;
+    if (state.cm.__tabPath && state.cm.__tabPath !== tab.path) {
+      if (!options.auto) toast('编辑器还在切换，已取消保存；请再按一次 Ctrl+S', 'error');
+      return;
+    }
+    return saveTab(tab, state.cm.getValue(), force, options);
+  }
+
+  function reloadTab(tab, options) {
+    options = options || {};
     if (!tab) return;
+    var expected = typeof tab.text === 'string' ? tab.text : '';
     api.get(withQuery('/api/file', 'path', tab.path)).then(function (data) {
+      if (tabByPath(tab.path) !== tab) return;
+      if ((typeof tab.text === 'string' ? tab.text : '') !== expected) {
+        if (!options.silent) toast('文件已在外部变化，但当前又有新的修改，未自动覆盖', 'error');
+        return;
+      }
+      var live = null;
+      if (state.active === tab.path && state.cm &&
+          (!state.cm.__tabPath || state.cm.__tabPath === tab.path)) {
+        live = state.cm.getValue();
+        if (live !== expected) {
+          if (!options.silent) toast('当前编辑区有未同步的修改，未自动覆盖', 'error');
+          return;
+        }
+      }
       var file = data.file;
       tab.text = file.text;
       tab.savedText = file.text;
@@ -5089,7 +5174,7 @@
       tab.readonly = !!file.readonly;
       tab.dialect = detectDialect(file.text);
       tab.dirty = false;
-      if (state.active === tab.path && state.cm) {
+      if (live !== null) {
         state.cm.setOption('mode', modeFor(tab));
         state.cm.setOption('readOnly', !!tab.readonly && !tab.mount);
         tab.loading = true;
@@ -5100,8 +5185,14 @@
         renderPreview();
       }
       renderTabs();
-      toast('已重新加载', 'ok');
-    }).catch(function (err) { toast(err.message, 'error'); });
+      if (!options.silent) toast('已重新加载', 'ok');
+    }).catch(function (err) {
+      if (!options.silent) toast(err.message, 'error');
+    });
+  }
+
+  function reloadActive() {
+    return reloadTab(activeTab());
   }
 
   /* ---------- preview / outline ---------- */
@@ -7312,8 +7403,18 @@
           closeModal();
           state.cache.clear();
           rebuildTree();
-          if (state.active) reloadActive();
-          toast('已替换 ' + (data.applied || []).length + ' 个文件，原文件已备份', 'ok');
+          var applied = Array.isArray(data.applied) ? data.applied : [];
+          var stale = [];
+          state.tabs.forEach(function (tab) {
+            if (applied.indexOf(tab.path) < 0) return;
+            if (tab.dirty) stale.push(tab.name);
+            else reloadTab(tab, { silent: true });
+          });
+          if (stale.length) {
+            toast('已替换；' + stale.join('、') + ' 还有未保存修改，未自动重载', 'error');
+          } else {
+            toast('已替换 ' + applied.length + ' 个文件，原文件已备份', 'ok');
+          }
         }).catch(function (err) { toast(err.message, 'error'); });
       });
     });
@@ -7605,6 +7706,10 @@
       $('#history-back').addEventListener('click', openFileHistory);
       var restore = $('#history-restore');
       if (restore) restore.addEventListener('click', function () {
+        if (activeTab() !== tab || !state.cm || (state.cm.__tabPath && state.cm.__tabPath !== tab.path)) {
+          toast('当前文件已经切换，请重新打开本地历史', 'error');
+          return;
+        }
         state.cm.setValue(saved.text);
         state.cm.setCursor({ line: 0, ch: 0 });
         state.cm.focus();
@@ -8077,7 +8182,7 @@
           return;
         }
         closeModal();
-        reloadActive();
+        reloadTab(tabByPath(data.path));
         toast('已建立 front-matter，原文件已备份', 'ok');
       }).catch(function (err) {
         toast(err.message, 'error');
@@ -8105,7 +8210,7 @@
       }).catch(function (err) {
         if (err.status === 409) {
           toast('这个文件已经有 front-matter 了，正在刷新显示', 'ok');
-          reloadActive();
+          reloadTab(tab);
         } else {
           toast(err.message, 'error');
         }
@@ -8883,6 +8988,7 @@
       $('#prompt-ok').addEventListener('click', function () { finish(true); });
       $('#prompt-cancel').addEventListener('click', function () { finish(false); });
       $('#prompt-close').addEventListener('click', function () { finish(false); });
+      if ($('#prompt-cancel')) $('#prompt-cancel').focus();
     });
   }
 
@@ -10951,17 +11057,7 @@
       api.post('/api/entry/rename', { path: entry.path, name: name }).then(function (data) {
         var oldPath = data.result.old;
         var newPath = data.result.new;
-        state.tabs.forEach(function (tab) {
-          if (tab.path === oldPath) {
-            tab.path = newPath;
-            tab.name = baseName(newPath);
-          } else if (tab.path.indexOf(oldPath + '/') === 0) {
-            tab.path = newPath + tab.path.slice(oldPath.length);
-            tab.name = baseName(tab.path);
-          }
-        });
-        if (state.active === oldPath) state.active = newPath;
-        else if (state.active.indexOf(oldPath + '/') === 0) state.active = newPath + state.active.slice(oldPath.length);
+        remapOpenPaths(oldPath, newPath);
         state.expanded.forEach(function (value) {
           if (value === oldPath || value.indexOf(oldPath + '/') === 0) {
             state.expanded.delete(value);
@@ -11015,13 +11111,7 @@
       }
       api.post('/api/entry/archive', { path: entry.path, year: y, project: p }).then(function (data) {
         var result = data.result;
-        state.tabs.forEach(function (tab) {
-          if (tab.path === result.old) {
-            tab.path = result.new;
-            tab.name = baseName(result.new);
-          }
-        });
-        if (state.active === result.old) state.active = result.new;
+        remapOpenPaths(result.old, result.new);
         state.cache.clear();
         state.quickFiles = null;
         state.expanded.add(y);
@@ -11363,6 +11453,32 @@
 
     document.addEventListener('keydown', function (ev) {
       var mod = ev.ctrlKey || ev.metaKey;
+      if (ev.defaultPrevented) return;
+      if (!$('#modal-root').classList.contains('hidden')) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          cancelModal();
+          return;
+        }
+        if (ev.key === 'F1' && isMarkdownHelpOpen()) {
+          ev.preventDefault();
+          toggleMarkdownHelp();
+          return;
+        }
+        var modalTitleEl = document.querySelector('#modal-root .modal-title');
+        var modalTitle = modalTitleEl ? modalTitleEl.textContent : '';
+        if (ev.altKey && ev.key.toLowerCase() === 'b' && modalTitle.indexOf('收藏夹') >= 0) {
+          ev.preventDefault();
+          openFavorites();
+          return;
+        }
+        if (ev.altKey && ev.key.toLowerCase() === 'd' && modalTitle.indexOf('插入 DBLINK') >= 0) {
+          ev.preventDefault();
+          openDblinkInsertPalette();
+          return;
+        }
+        return;
+      }
       if (state.hintPaletteOpen && ev.key === 'Escape') {
         ev.preventDefault();
         closeHintPalette(true);
