@@ -2012,33 +2012,42 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.7.20',
-    release: '2026.12.11.50',
+    version: '0.7.21',
+    release: '2026.12.11.51',
     date: '2026.12.11',
-    title: '更新新闻：切换标签后 Ctrl+Z 不再带回上一个文件',
-    summary: '定位到 0.7.19 内网覆盖的最后一条路径：切换标签时 CodeMirror 的 setValue 会把整篇替换写进撤销历史；按 Ctrl+Z 可以把上一个文件的内容完整带回当前标签，再保存就覆盖当前文件。0.7.20 在每次切换/重载后清空撤销历史。',
+    title: '更新新闻：每个标签使用独立 CodeMirror 文档',
+    summary: '0.7.19/0.7.20 仍可能在内网出现“标签名换了、正文还是上一个文件”的问题。根因是多个标签复用同一个 CodeMirror 文档，切换依赖 setValue。0.7.21 改为每个标签独立 CodeMirror.Doc，用 swapDoc 切换，正文、撤销历史、筛选和光标彻底隔离。',
     sections: [
       {
         title: '修复',
         items: [
-          '切换标签后清空 CodeMirror 撤销/重做历史，Ctrl+Z 只能撤销当前文件自己的编辑。',
-          '重载文件、外部修改后重新加载也清空历史，避免旧内容通过撤销回到编辑器。',
-          '保留保存冲突弹窗的快捷键隔离、Ctrl+P / Ctrl+Shift+P 同键开合和 0.7.18 的保存标签绑定。'
+          '每个打开的文件拥有独立 CodeMirror.Doc；切换标签时 swapDoc，不再用 setValue 覆盖同一个文档。',
+          '标签名与正文由同一个文档切换完成；即使大文件刷新慢，也不会出现“新文件名 + 旧正文”。',
+          '撤销/重做历史按文件保留：在 B 按 Ctrl+Z 不会带回 A；切回 A 仍能撤销 A 自己的编辑。',
+          '重载、外部修改、双屏切换仍然只影响对应文件。'
         ]
       },
       {
         title: '验证',
         items: [
-          '6000 行大文件 A/B 切换后按 Ctrl+Z：B 仍保持 B 内容，不再出现 A 的正文。',
-          '切换后 Ctrl+Z 再 Ctrl+S：磁盘 B 仍为 B 原文，A 不会被写进 B。',
-          'Ctrl+P 打开/筛选/Enter、第二次 Ctrl+P 关闭、Ctrl+Shift+P 命令面板开合均通过。'
+          '6000 行 A/B 用 Ctrl+P 打开后连续 Ctrl+Tab：每次 active 路径、首行和行数都匹配。',
+          '在 A 编辑后切到 B 按 Ctrl+Z：B 仍为 B；切回 A 撤销可恢复 A 自己的编辑。',
+          'Ctrl+P 打开/筛选/Enter、Ctrl+Shift+P 开合、保存冲突弹窗隔离均保持正常。'
         ]
       }
     ],
-    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.19_pre.exe。0.7.20 暂未发布 GitHub release。'
+    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.20_pre.exe。0.7.21 暂未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.7.20',
+      date: '2026.12.11',
+      title: '切换标签后撤销历史隔离',
+      items: [
+        '切换/重载后清空 CodeMirror 撤销历史，避免 Ctrl+Z 把上一个文件正文带回当前文件。'
+      ]
+    },
     {
       version: '0.7.19',
       date: '2026.12.11',
@@ -3774,6 +3783,12 @@
     return null;
   }
 
+  function ensureTabDoc(tab) {
+    if (!tab || tab.doc || !window.CodeMirror) return tab && tab.doc;
+    tab.doc = CodeMirror.Doc(tab.text || '', modeFor(tab));
+    return tab.doc;
+  }
+
   function remapPath(path, oldPath, newPath) {
     if (!path) return path;
     if (path === oldPath) return newPath;
@@ -4645,6 +4660,7 @@
         dialect: detectDialect(file.text),
         cursor: { line: 0, ch: 0 },
         scroll: { left: 0, top: 0 },
+        doc: null,
         loading: false,
         savePromise: null,
         pendingSave: null
@@ -4675,11 +4691,15 @@
       current.readonly = !!file.readonly;
       current.mount = !!file.mount;
       current.dirty = false;
+      current.loading = true;
+      ensureTabDoc(current);
+      if (current.doc) {
+        current.doc.setValue(file.text);
+        current.doc.clearHistory();
+      }
+      current.loading = false;
       if (state.active === path && state.cm) {
-        current.loading = true;
-        state.cm.setValue(file.text);
-        state.cm.clearHistory();
-        current.loading = false;
+        if (current.doc && state.cm.getDoc() !== current.doc) state.cm.swapDoc(current.doc);
         loadBookmarksFor(path);
         state.cm.setCursor({ line: 0, ch: 0 });
         updateStatus();
@@ -4865,7 +4885,6 @@
     if (previous && previous.dirty && !previous.readonly) saveActive(false, { auto: true });
     var host = pane === 'right' ? $('#editor-host-2') : $('#editor-host');
     state.cm = pane === 'right' ? state.cm2 : state.cm1;
-    if (state.cm) state.cm.__tabPath = path;
     var canMotion = motionAllowed() && state.bootHidden && !state.restoring;
     if (state.editorAnim) {
       try { state.editorAnim.cancel(); } catch (err) { /* ignore */ }
@@ -4887,14 +4906,13 @@
     state.project = null;
     showWelcome(false);
     if (state.cm) {
+      ensureTabDoc(tab);
       state.cm.setOption('mode', modeFor(tab));
       state.cm.setOption('readOnly', !!tab.readonly && !tab.mount);
       tab.loading = true;
-      if (!sameTab) {
-        state.cm.setValue(tab.text);
-        state.cm.clearHistory();
-      }
+      if (tab.doc && state.cm.getDoc() !== tab.doc) state.cm.swapDoc(tab.doc);
       tab.loading = false;
+      state.cm.__tabPath = path;
       if (pane === 'left') loadBookmarksFor(path);
       var pos = tab.cursor || { line: 0, ch: 0 };
       state.cm.setCursor(pos.line, pos.ch);
@@ -5197,13 +5215,17 @@
       tab.readonly = !!file.readonly;
       tab.dialect = detectDialect(file.text);
       tab.dirty = false;
+      tab.loading = true;
+      ensureTabDoc(tab);
+      if (tab.doc) {
+        tab.doc.setValue(file.text);
+        tab.doc.clearHistory();
+      }
+      tab.loading = false;
       if (live !== null) {
+        if (tab.doc && state.cm.getDoc() !== tab.doc) state.cm.swapDoc(tab.doc);
         state.cm.setOption('mode', modeFor(tab));
         state.cm.setOption('readOnly', !!tab.readonly && !tab.mount);
-        tab.loading = true;
-        state.cm.setValue(tab.text);
-        state.cm.clearHistory();
-        tab.loading = false;
         updateStatus();
         updateOutline();
         renderPreview();
