@@ -2009,42 +2009,52 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.7.16',
-    release: '2026.12.07.46',
-    date: '2026.12.10',
-    title: '更新新闻：F1 DBLINK 渲染、可编辑 SQL 模板和浮层体验',
-    summary: 'F1 的 DBLINK Markdown 现在直接渲染；SQL 模板支持手工新增 / 编辑 / 删除，可配置 LOAD 等命令；命令面板英文关键字显示在中文名旁边；Alt+B / Alt+D 再按一次关闭浮层，编辑 DBLINK 返回时不闪屏。',
+    version: '0.7.17',
+    release: '2026.12.11.47',
+    date: '2026.12.11',
+    title: '更新新闻：SQL 模板操作行、DBLINK 编辑器和内网兼容',
+    summary: 'SQL 模板弹窗恢复到 900px，删除按钮不再被挤扁，底栏固定、正文独立滚动；DBLINK 编辑区改为近全屏并可拖拽；历史 data 目录可直接沿用。此版为内网测试包。',
     sections: [
       {
         title: '新增 / 改进',
         items: [
-          'F1 的 DBLINK 内容按 Markdown 渲染，标题、表格、代码块和引用正常显示。',
-          'SQL 片段支持编辑模板：新增、修改、删除，保存在本机 data/sql-snippets.json；可添加 LOAD 等自定义命令。',
-          '命令面板每项英文关键字以小字号显示在中文名称旁边，可查看也可检索。',
-          'Alt+B 收藏夹、Alt+D DBLINK 插入：浮层打开时再次按同一快捷键关闭，不重复打开。'
+          'SQL 模板弹窗实际宽度从被覆盖的 660px 恢复到 900px，右侧操作行不再只剩 354px。',
+          '「删除当前模板」固定 30px 高并垂直居中，不参与 flex 收缩，文字不会再越过按钮底边。',
+          'SQL 模板正文区撑满弹窗，底栏固定；窗口矮时只滚动中间内容，不会把底部顶出屏幕。',
+          'F1 DBLINK 的快速插入 / 编辑按钮固定在标题右侧；编辑区改为近全屏、最小 260px，可纵向拖拽。'
         ]
       },
       {
         title: '修复',
         items: [
-          'DBLINK 编辑保存返回 F1 时使用无动画切换，减少闪屏；F1 筛选输入增加短防抖，不为每个按键重建整块内容。',
-          '异步打开浮层增加 opening 状态，避免快速连按重复请求。',
-          'DBLINK 快速插入列表每次打开重新读取 data/dblink.md，手工修改立即生效。'
+          '修正 `.modal.wide` 覆盖 SQL 模板 900px 宽度的问题，并给 `.modal-body` 补 `flex: 1`。',
+          '修正内网字体 / 缩放差异下按钮行拥挤、换行和底部溢出的问题。',
+          '历史 DATA 目录没有 `data/sql-snippets.json` 时自动生成 8 个默认模板，不改动 config、dblink、favorites。'
         ]
       },
       {
         title: '验证',
         items: [
-          'F1 DBLINK 实测渲染表格和代码块；Alt+D 连续按两次打开 / 关闭；Alt+B 同样。',
-          'SQL 模板新增 LOAD DATA 测试后保存到 data/sql-snippets.json，重新打开可见。',
-          '命令面板 keywords 字号 9px，位于名称旁边。'
+          '1440 / 1120 / 900 / 760 / 700 宽度实测：删除按钮保持 30px，底栏可见，页面无横向溢出。',
+          'DBLINK 编辑区 1440 宽实测 938×608；900 宽实测 802×424。',
+          '旧 DATA 目录实测自动生成 8 个模板，新增自定义 LOAD 后重启仍可读取，原有文件哈希不变。'
         ]
       }
     ],
-    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版仍在 dist/Tabularium_prev.exe。'
+    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.16_pre.exe。0.7.17 暂未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.7.16',
+      date: '2026.12.10',
+      title: 'F1 DBLINK 渲染、可编辑 SQL 模板和命令关键字',
+      items: [
+        'F1 的 DBLINK 内容按 Markdown 渲染，标题、表格和代码块正常显示。',
+        'SQL 片段支持新增 / 修改 / 删除，保存在本机 data/sql-snippets.json。',
+        '命令面板在中文名称旁显示英文关键字；Alt+B / Alt+D 再按一次关闭浮层。'
+      ]
+    },
     {
       version: '0.7.15',
       date: '2026.12.07',

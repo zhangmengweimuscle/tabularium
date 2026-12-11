@@ -649,7 +649,12 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 
 /* ---------- editable SQL templates ---------- */
 
-.sql-template-modal { width: min(900px, 100%); height: min(680px, calc(100vh - 64px)); }
+.modal.wide.sql-template-modal {
+  width: min(900px, 100%);
+  height: min(680px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
+}
+.sql-template-modal .modal-body { flex: 1; }
 .sql-template-body { min-height: 0; display: flex; gap: 14px; padding: 12px 16px; }
 .sql-template-side {
   width: 250px;
