@@ -2011,34 +2011,43 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.7.18',
-    release: '2026.12.11.48',
+    version: '0.7.19',
+    release: '2026.12.11.49',
     date: '2026.12.11',
-    title: '更新新闻：Ctrl+Tab 保存一致性、浮层快捷键隔离',
-    summary: '修复快速切换标签后保存到错误标签的竞态；弹窗打开时屏蔽编辑器快捷键；重载、替换、重命名、快速打开和切换工作区等异步路径增加路径与内容校验。此版为内网测试包。',
+    title: '更新新闻：恢复 Ctrl+P / Ctrl+Shift+P 浮层开合',
+    summary: '0.7.18 的弹窗快捷键隔离带来一个回归：快速打开 / 命令面板已经打开时，再按 Ctrl+P / Ctrl+Shift+P 无法关闭。0.7.19 恢复这两个浮层的同键开合，同时保留保存冲突弹窗的快捷键隔离。',
     sections: [
       {
         title: '修复',
         items: [
-          '每个编辑器实例绑定自己的文件路径；切换标签后，旧的 change 事件不会再把内容写入新标签。',
-          '保存冲突弹窗打开后，Ctrl+Tab / Ctrl+S 等编辑器快捷键不再穿透；确认按钮默认聚焦「取消」，避免误覆盖。',
-          '409 覆盖重试固定原标签和原文内容，不再用回调时的 activeTab；取消重载只在内容没有继续变化时覆盖编辑器。',
-          '替换、front-matter、重命名 / 归档、快速打开、切换工作区等异步路径不再用“当前 active”错配文件。'
+          '快速打开：Ctrl+P 打开；再按一次 Ctrl+P 关闭，不再只拦截。',
+          '命令面板：Ctrl+Shift+P 打开；再按一次 Ctrl+Shift+P 关闭。',
+          '保存冲突等普通弹窗仍不允许 Ctrl+P / Ctrl+Tab / Ctrl+S 穿透，避免误切标签。'
         ]
       },
       {
         title: '验证',
         items: [
-          '快速 Ctrl+Tab + Ctrl+S 40 轮压力测试：每次保存的 path 与内容都属于同一个文件，没有串写。',
-          '强制外部修改触发 409，弹窗期间 Ctrl+Tab 不生效；强制切到另一标签后确认覆盖，仍只写原文件。',
-          '分屏左右编辑 / 保存、Alt+B / Alt+D / F1 浮层快捷键隔离均实测通过。'
+          '0.7.19 实测 Ctrl+P 打开快速打开、筛选 minimap、点击和 Enter 都能打开文件。',
+          '快速打开状态下第二次 Ctrl+P 关闭；Ctrl+Shift+P 命令面板同样开合。',
+          'Escape 关闭、外部修改冲突弹窗阻断 Ctrl+Tab 仍然正常。'
         ]
       }
     ],
-    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.17_pre.exe。0.7.18 暂未发布 GitHub release。'
+    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.18_pre.exe。0.7.19 暂未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.7.18',
+      date: '2026.12.11',
+      title: 'Ctrl+Tab 保存一致性、浮层快捷键隔离',
+      items: [
+        '编辑器绑定文件路径，保存显式使用 tab/文本快照，修复切换标签误保存。',
+        '409 覆盖重试固定原标签；重载、替换、重命名、快速打开等异步路径增加校验。',
+        '弹窗打开时屏蔽编辑器快捷键，confirm 默认聚焦取消。'
+      ]
+    },
     {
       version: '0.7.17',
       date: '2026.12.11',
@@ -11467,6 +11476,16 @@
         }
         var modalTitleEl = document.querySelector('#modal-root .modal-title');
         var modalTitle = modalTitleEl ? modalTitleEl.textContent : '';
+        if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'p' && modalTitle === '快速打开') {
+          ev.preventDefault();
+          openQuickOpenModal();
+          return;
+        }
+        if (mod && ev.shiftKey && ev.key.toLowerCase() === 'p' && modalTitle === '命令面板') {
+          ev.preventDefault();
+          openCommandPalette();
+          return;
+        }
         if (ev.altKey && ev.key.toLowerCase() === 'b' && modalTitle.indexOf('收藏夹') >= 0) {
           ev.preventDefault();
           openFavorites();
