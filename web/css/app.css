@@ -525,8 +525,18 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 
 .palette-row:last-child { border-bottom: 0; }
 .palette-row:hover, .palette-row.active { background: var(--accent-soft); }
-.palette-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.palette-hint { margin-left: auto; flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 10px; }
+.palette-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.palette-keywords {
+  flex: none;
+  max-width: 30%;
+  overflow: hidden;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-hint { margin-left: auto; flex: none; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 10px; }
 .palette-empty { padding: 20px; color: var(--faint); font-size: 11px; text-align: center; }
 .palette-modal .modal-foot { justify-content: flex-end; }
 
@@ -636,6 +646,63 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .fav-form-hint { margin-top: -4px; color: var(--faint); font-size: 10px; line-height: 1.5; }
 .fav-form-hint code { font-family: var(--mono); color: var(--muted); }
 .fav-note { min-height: 64px; resize: vertical; line-height: 1.6; }
+
+/* ---------- editable SQL templates ---------- */
+
+.sql-template-modal { width: min(900px, 100%); height: min(680px, calc(100vh - 64px)); }
+.sql-template-body { min-height: 0; display: flex; gap: 14px; padding: 12px 16px; }
+.sql-template-side {
+  width: 250px;
+  min-width: 0;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sql-template-sidehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+}
+.sql-template-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+.sql-template-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.sql-template-row:last-child { border-bottom: 0; }
+.sql-template-row:hover { background: var(--hover); }
+.sql-template-row.active { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.sql-template-row-label { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sql-template-row-hint { overflow: hidden; color: var(--faint); font-family: var(--mono); font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
+.sql-template-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.sql-template-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; }
+.sql-template-text { flex: 1; min-height: 180px; resize: none; font-family: var(--mono); font-size: 12px; line-height: 1.6; }
+.sql-template-actions { display: flex; align-items: center; gap: 10px; }
+.sql-template-tip { color: var(--faint); font-size: 9.5px; line-height: 1.5; }
+
+@media (max-width: 700px) {
+  .sql-template-body { flex-direction: column; }
+  .sql-template-side { width: auto; max-height: 180px; }
+}
 
 .history-modal { width: min(760px, 100%); }
 .history-list { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
@@ -2689,6 +2756,11 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
   will-change: transform, opacity;
 }
 
+.modal-root.modal-no-anim,
+.modal-root.modal-no-anim > .modal {
+  animation: none !important;
+}
+
 @keyframes modal-backdrop-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -3348,6 +3420,34 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
   font-size: 11.5px;
   line-height: 1.7;
 }
+
+.help-section .help-markdown.markdown-body {
+  max-width: none;
+  max-height: 420px;
+  margin: 0 0 7px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 12px;
+  line-height: 1.7;
+  overscroll-behavior: contain;
+}
+
+.help-markdown.markdown-body h1,
+.help-markdown.markdown-body h2,
+.help-markdown.markdown-body h3,
+.help-markdown.markdown-body h4 { margin: .8em 0 .35em; }
+.help-markdown.markdown-body h1 { font-size: 18px; }
+.help-markdown.markdown-body h2 { font-size: 15px; }
+.help-markdown.markdown-body h3 { font-size: 13.5px; }
+.help-markdown.markdown-body p,
+.help-markdown.markdown-body li { color: var(--text); font-size: 12px; line-height: 1.7; }
+.help-markdown.markdown-body p { margin: .55em 0; }
+.help-markdown.markdown-body pre { margin: .55em 0; font-size: 11.5px; }
+.help-markdown.markdown-body table { margin: .55em 0; font-size: 11.5px; }
+.help-markdown.markdown-body blockquote { margin: .55em 0; }
 
 .help-insert,
 .help-edit {

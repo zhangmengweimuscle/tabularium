@@ -28,6 +28,7 @@ Tabularium 是一个面向 Windows 的离线数据提取脚本编辑器：用 Ma
 - Markdown / SQL 高亮，GBase 9.5、Oracle、MySQL、GaussDB 四方言
 - 即时渲染 Markdown：标题、加粗、链接、任务框、表格、Mermaid 图表
 - 4 个空格缩进，Tab / Shift+Tab、代码片段、SQL 格式化统一
+- SQL 片段可编辑：新增 / 修改 / 删除，支持自定义 LOAD 等命令
 - 完整预览、结构大纲、双文件分屏、顶部标签横向滚动
 - `Alt+/` 智能联想：SQL 语法 → 本地标识符 → 表名 → 字段
 - 双击 / 选中一个词，全文同词高亮；`Ctrl+Shift+L` 选中全部
@@ -48,7 +49,8 @@ Tabularium 是一个面向 Windows 的离线数据提取脚本编辑器：用 Ma
 - 任务快照、变更清单、单文件恢复、整目录回滚
 - VSS 凭据用 Windows DPAPI 保存，只存密文
 - 收藏夹：搜索、标签、方向键选择；用系统默认 Chrome 配置打开，复用现有登录态
-- DBLINK 速查：`data/dblink.md` 手工维护，`Alt+D` 快速插入 `@dblink`
+- DBLINK 速查：`data/dblink.md` 手工维护，F1 按 Markdown 渲染；`Alt+D` 快速插入 `@dblink`
+- SQL 模板本地编辑：`data/sql-snippets.json`
 - Markdown / Mermaid 语法速查 `F1`
 
 ## 截图

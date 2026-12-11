@@ -13,7 +13,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from . import clipboard, config, dblink, events, favorites, frontmatter, fsx, history as history_store, honors, indexdb, office, paths, replace, tasks
+from . import clipboard, config, dblink, events, favorites, frontmatter, fsx, history as history_store, honors, indexdb, office, paths, replace, sqlsnippets, tasks
 
 LOG = logging.getLogger("tabularium.server")
 
@@ -342,6 +342,14 @@ class Handler(BaseHTTPRequestHandler):
         if method in ("PUT", "POST") and path == "/api/dblink":
             body = self._body_json()
             self._json(200, {"ok": True, **dblink.write_text(body.get("text"))})
+            return
+
+        if method == "GET" and path == "/api/sql-snippets":
+            self._json(200, {"ok": True, "items": sqlsnippets.read_items()})
+            return
+        if method in ("PUT", "POST") and path == "/api/sql-snippets":
+            body = self._body_json()
+            self._json(200, {"ok": True, "items": sqlsnippets.write_items(body.get("items"))})
             return
 
         if method == "GET" and path == "/api/bootstrap":

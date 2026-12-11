@@ -141,6 +141,7 @@
     pickerReady: null,
     editorVisible: false,
     modalCancel: null,
+    modalNoAnim: false,
     openOrigin: null,
     paperToken: 0,
     paperGhost: null,
@@ -205,6 +206,9 @@
     hintPalette: null,
     hintCandidateCache: null,
     dblinkLinks: [],
+    dblinkOpening: false,
+    sqlSnippets: [],
+    favoritesOpening: false,
     occurrenceMarks: null,
     occurrenceKey: '',
     occurrenceTimer: null,
@@ -2005,32 +2009,35 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.7.15',
-    release: '2026.12.07.45',
-    date: '2026.12.09',
-    title: '更新新闻：DBLINK 快速插入，只插 @dblink',
-    summary: 'DBLINK 速查新增快速插入：列表显示【名字】【@dblink】，方向键选择、回车只把 @dblink 插到当前光标处；名字只用于区分，不会插入。',
+    version: '0.7.16',
+    release: '2026.12.07.46',
+    date: '2026.12.10',
+    title: '更新新闻：F1 DBLINK 渲染、可编辑 SQL 模板和浮层体验',
+    summary: 'F1 的 DBLINK Markdown 现在直接渲染；SQL 模板支持手工新增 / 编辑 / 删除，可配置 LOAD 等命令；命令面板英文关键字显示在中文名旁边；Alt+B / Alt+D 再按一次关闭浮层，编辑 DBLINK 返回时不闪屏。',
     sections: [
       {
-        title: '新增',
+        title: '新增 / 改进',
         items: [
-          'F1 的 DBLINK 速查增加「快速插入 DBLINK」按钮，Alt+D 或命令面板也能打开。',
-          '从 data/dblink.md 的「快速插入列表」读取条目，列表显示【名字】和 @dblink，支持搜索、↑↓ 选择、Enter 插入。',
-          '回车只插入 @dblink，不插入名字；名字只用于区分不同链接。插入位置就是当前光标。'
+          'F1 的 DBLINK 内容按 Markdown 渲染，标题、表格、代码块和引用正常显示。',
+          'SQL 片段支持编辑模板：新增、修改、删除，保存在本机 data/sql-snippets.json；可添加 LOAD 等自定义命令。',
+          '命令面板每项英文关键字以小字号显示在中文名称旁边，可查看也可检索。',
+          'Alt+B 收藏夹、Alt+D DBLINK 插入：浮层打开时再次按同一快捷键关闭，不重复打开。'
         ]
       },
       {
-        title: '编辑',
+        title: '修复',
         items: [
-          '快速插入列表格式：每行 `名字 | @dblink | 说明`；Markdown 表格写在本机 data/dblink.md，可随时手工改。',
-          '旧版只有说明的 dblink.md 会在第一次读取时自动补上「快速插入列表」示例，不覆盖原有内容。'
+          'DBLINK 编辑保存返回 F1 时使用无动画切换，减少闪屏；F1 筛选输入增加短防抖，不为每个按键重建整块内容。',
+          '异步打开浮层增加 opening 状态，避免快速连按重复请求。',
+          'DBLINK 快速插入列表每次打开重新读取 data/dblink.md，手工修改立即生效。'
         ]
       },
       {
         title: '验证',
         items: [
-          '解析示例表得到 2 条链接；Alt+D 打开选择器，Enter 插入 `@DBLINK_NAME`，名字不进入正文。',
-          '控制台无异常。'
+          'F1 DBLINK 实测渲染表格和代码块；Alt+D 连续按两次打开 / 关闭；Alt+B 同样。',
+          'SQL 模板新增 LOAD DATA 测试后保存到 data/sql-snippets.json，重新打开可见。',
+          '命令面板 keywords 字号 9px，位于名称旁边。'
         ]
       }
     ],
@@ -2038,6 +2045,16 @@
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.7.15',
+      date: '2026.12.07',
+      title: 'DBLINK 快速插入',
+      items: [
+        'Alt+D / F1 打开 DBLINK 选择器，显示【名字】【@dblink】。',
+        'Enter 只插入 @dblink，名字不进入正文。',
+        '旧 dblink.md 自动补快速插入示例表。'
+      ]
+    },
     {
       version: '0.7.14',
       date: '2026.12.07',
@@ -2813,6 +2830,7 @@
   function boot() {
     readToken();
     loadDblinkText();
+    loadSqlSnippets();
     if (!state.token) {
       hideBootScreen();
       showAuthError();
@@ -7174,16 +7192,29 @@
     toast('已格式化当前 SQL 块', 'ok');
   }
 
-  var SQL_SNIPPETS = [
-    { label: '日期区间', hint: 'AND 时间 >= :start_date', text: 'AND pay_time >= :start_date\nAND pay_time < :end_date' },
-    { label: '分页', hint: 'LIMIT / OFFSET', text: 'LIMIT :page_size OFFSET :offset' },
-    { label: '统计行数', hint: 'COUNT(1)', text: 'SELECT COUNT(1) AS cnt\n    FROM table_name\n    WHERE 1 = 1;' },
-    { label: '空值处理', hint: 'COALESCE', text: 'COALESCE(column_name, 0)' },
-    { label: '字符串拼接', hint: 'CONCAT', text: "CONCAT(column_a, '-', column_b)" },
-    { label: '去重查询', hint: 'DISTINCT', text: 'SELECT DISTINCT column_name\n    FROM table_name;' },
-    { label: 'CTE 临时结果', hint: 'WITH ... AS', text: 'WITH t AS (\n    SELECT column_a, column_b\n        FROM table_name\n        WHERE 1 = 1\n)\nSELECT *\n    FROM t;' },
-    { label: '分组排名', hint: 'ROW_NUMBER() OVER', text: 'ROW_NUMBER() OVER (PARTITION BY group_col ORDER BY sort_col DESC) AS rn' }
+  var DEFAULT_SQL_SNIPPETS = [
+    { id: 'date-range', label: '日期区间', hint: 'AND 时间 >= :start_date', text: 'AND pay_time >= :start_date\nAND pay_time < :end_date' },
+    { id: 'paging', label: '分页', hint: 'LIMIT / OFFSET', text: 'LIMIT :page_size OFFSET :offset' },
+    { id: 'count', label: '统计行数', hint: 'COUNT(1)', text: 'SELECT COUNT(1) AS cnt\n    FROM table_name\n    WHERE 1 = 1;' },
+    { id: 'coalesce', label: '空值处理', hint: 'COALESCE', text: 'COALESCE(column_name, 0)' },
+    { id: 'concat', label: '字符串拼接', hint: 'CONCAT', text: "CONCAT(column_a, '-', column_b)" },
+    { id: 'distinct', label: '去重查询', hint: 'DISTINCT', text: 'SELECT DISTINCT column_name\n    FROM table_name;' },
+    { id: 'cte', label: 'CTE 临时结果', hint: 'WITH ... AS', text: 'WITH t AS (\n    SELECT column_a, column_b\n        FROM table_name\n        WHERE 1 = 1\n)\nSELECT *\n    FROM t;' },
+    { id: 'row-number', label: '分组排名', hint: 'ROW_NUMBER() OVER', text: 'ROW_NUMBER() OVER (PARTITION BY group_col ORDER BY sort_col DESC) AS rn' }
   ];
+
+  function loadSqlSnippets() {
+    if (!state.token) return;
+    api.get('/api/sql-snippets').then(function (data) {
+      state.sqlSnippets = Array.isArray(data.items) ? data.items : [];
+    }).catch(function () {
+      if (!state.sqlSnippets.length) state.sqlSnippets = DEFAULT_SQL_SNIPPETS.slice();
+    });
+  }
+
+  function sqlSnippetList() {
+    return state.sqlSnippets.length ? state.sqlSnippets : DEFAULT_SQL_SNIPPETS;
+  }
 
   function insertSqlSnippet(snippet) {
     if (!state.cm || !state.active) { toast('先打开一个文件', 'error'); return; }
@@ -7326,13 +7357,143 @@
   }
 
   function openSqlSnippetPalette() {
-    openActionPalette('插入 SQL 片段', '筛选片段…', SQL_SNIPPETS.map(function (snippet) {
+    var items = sqlSnippetList().map(function (snippet) {
       return {
         label: snippet.label,
         hint: snippet.hint,
+        keywords: (snippet.hint || '') + ' sql template',
         run: function () { insertSqlSnippet(snippet); }
       };
-    }));
+    });
+    items.push({
+      label: '编辑 SQL 模板…',
+      hint: '新增 / 修改 / 删除',
+      keywords: 'edit sql templates snippets load commands',
+      run: openSqlTemplateEditor
+    });
+    openActionPalette('插入 SQL 片段', '筛选片段…', items);
+  }
+
+  function openSqlTemplateEditor() {
+    var draft = sqlSnippetList().map(function (item) {
+      return { id: item.id, label: item.label, hint: item.hint || '', text: item.text || '' };
+    });
+    var active = 0;
+    var root = $('#modal-root');
+    root.classList.remove('hidden');
+    root.innerHTML = '<div class="modal wide sql-template-modal" role="dialog" aria-modal="true" aria-label="编辑 SQL 模板">' +
+      '<div class="modal-head"><div><div class="modal-title">编辑 SQL 模板</div>' +
+      '<div class="modal-sub">模板保存在本机 data/sql-snippets.json；升级 exe 不会覆盖。</div></div>' +
+      '<button class="modal-close" id="sql-tpl-close" title="关闭">' + icon('close') + '</button></div>' +
+      '<div class="modal-body sql-template-body">' +
+      '<aside class="sql-template-side"><div class="sql-template-sidehead"><span>模板</span>' +
+      '<button id="sql-tpl-add" class="ghost-btn small-btn">新增</button></div>' +
+      '<div id="sql-tpl-list" class="sql-template-list"></div></aside>' +
+      '<section class="sql-template-form">' +
+      '<label>名称<input id="sql-tpl-label" class="text-input" maxlength="80"></label>' +
+      '<label>提示<input id="sql-tpl-hint" class="text-input" maxlength="200" placeholder="可选，例如 LOAD DATA"></label>' +
+      '<label>插入内容<textarea id="sql-tpl-text" class="text-input sql-template-text" spellcheck="false"></textarea></label>' +
+      '<div class="sql-template-actions"><button id="sql-tpl-delete" class="ghost-btn small-btn">删除当前模板</button>' +
+      '<span class="sql-template-tip">光标在 SQL 块内时插入原文，在 Markdown 正文中自动包 ```sql-gbase 代码块</span></div>' +
+      '</section></div>' +
+      '<div class="modal-foot"><button class="ghost-btn" id="sql-tpl-cancel">取消</button>' +
+      '<span class="modal-foot-gap"></span><button class="primary-btn" id="sql-tpl-save">保存模板</button></div></div>';
+    var list = $('#sql-tpl-list');
+    var label = $('#sql-tpl-label');
+    var hint = $('#sql-tpl-hint');
+    var text = $('#sql-tpl-text');
+    var capture = function () {
+      var item = draft[active];
+      if (!item) return;
+      item.label = label.value;
+      item.hint = hint.value;
+      item.text = text.value;
+    };
+    var fill = function () {
+      var item = draft[active];
+      if (!item) {
+        label.value = '';
+        hint.value = '';
+        text.value = '';
+        return;
+      }
+      label.value = item.label || '';
+      hint.value = item.hint || '';
+      text.value = item.text || '';
+    };
+    var renderList = function () {
+      list.innerHTML = draft.map(function (item, index) {
+        return '<button class="sql-template-row' + (index === active ? ' active' : '') + '" data-index="' + index + '">' +
+          '<span class="sql-template-row-label">' + esc(item.label || '未命名模板') + '</span>' +
+          '<span class="sql-template-row-hint">' + esc(item.hint || '') + '</span></button>';
+      }).join('') || '<div class="favorites-empty">还没有模板</div>';
+    };
+    var select = function (index) {
+      capture();
+      active = Math.max(0, Math.min(draft.length - 1, index));
+      renderList();
+      fill();
+    };
+    var close = function () {
+      state.modalCancel = null;
+      closeModal();
+    };
+    var save = function () {
+      capture();
+      var items = draft.slice();
+      for (var i = 0; i < items.length; i++) {
+        if (!String(items[i].label || '').trim() || !String(items[i].text || '').trim()) {
+          toast('每个模板都需要名称和插入内容', 'error');
+          return;
+        }
+      }
+      if (!items.length) { toast('至少保留一个模板', 'error'); return; }
+      var button = $('#sql-tpl-save');
+      if (button) { button.disabled = true; button.textContent = '保存中…'; }
+      api.put('/api/sql-snippets', { items: items }).then(function (data) {
+        state.sqlSnippets = Array.isArray(data.items) ? data.items : items;
+        close();
+        toast('SQL 模板已保存', 'ok');
+      }).catch(function (err) {
+        toast(err.message, 'error');
+        if (button) { button.disabled = false; button.textContent = '保存模板'; }
+      });
+    };
+    list.addEventListener('click', function (ev) {
+      var row = ev.target.closest('.sql-template-row');
+      if (row) select(Number(row.getAttribute('data-index')));
+    });
+    $('#sql-tpl-add').addEventListener('click', function () {
+      capture();
+      draft.push({ id: 'custom-' + Date.now(), label: '新模板', hint: '', text: '' });
+      active = draft.length - 1;
+      renderList();
+      fill();
+      label.focus();
+      label.select();
+    });
+    $('#sql-tpl-delete').addEventListener('click', function () {
+      capture();
+      if (draft.length <= 1) { toast('至少保留一个模板', 'error'); return; }
+      draft.splice(active, 1);
+      active = Math.min(active, draft.length - 1);
+      renderList();
+      fill();
+    });
+    state.modalCancel = close;
+    $('#sql-tpl-close').addEventListener('click', close);
+    $('#sql-tpl-cancel').addEventListener('click', close);
+    $('#sql-tpl-save').addEventListener('click', save);
+    [label, hint].forEach(function (input) {
+      input.addEventListener('input', function () {
+        capture();
+        renderList();
+      });
+    });
+    renderList();
+    fill();
+    label.focus();
+    label.select();
   }
 
   function diffLines(oldText, newText) {
@@ -8742,6 +8903,7 @@
       list.innerHTML = filtered.length ? filtered.map(function (item, i) {
         return '<button class="palette-row' + (i === index ? ' active' : '') + '" data-index="' + i + '">' +
           '<span class="palette-label">' + esc(item.label) + '</span>' +
+          (item.keywords ? '<span class="palette-keywords" title="' + esc(item.keywords) + '">' + esc(item.keywords) + '</span>' : '') +
           (item.hint ? '<span class="palette-hint">' + esc(item.hint) + '</span>' : '') + '</button>';
       }).join('') : '<div class="palette-empty">没有匹配的命令</div>';
       var activeRow = list.querySelector('.palette-row.active');
@@ -8841,10 +9003,16 @@
 
   function openFavorites() {
     if (closeModalIfTitle('收藏夹')) return;
+    if (state.favoritesOpening) return;
     if (!$('#modal-root').classList.contains('hidden')) cancelModal();
+    state.favoritesOpening = true;
     api.get('/api/favorites').then(function (data) {
+      state.favoritesOpening = false;
       showFavorites(data.items || []);
-    }).catch(function (err) { toast(err.message, 'error'); });
+    }).catch(function (err) {
+      state.favoritesOpening = false;
+      toast(err.message, 'error');
+    });
   }
 
   function showFavorites(items) {
@@ -9034,6 +9202,7 @@
       { label: '保存当前文件', hint: 'Ctrl+S', keywords: 'save file write', run: function () { saveActive(false); } },
       { label: '格式化当前 SQL', hint: '选中文本或光标所在 SQL 块', keywords: 'format sql beautify', run: formatSqlAtCursor },
       { label: '插入 SQL 片段', hint: '常用取数模板', keywords: 'insert snippet template', run: openSqlSnippetPalette },
+      { label: '编辑 SQL 模板', keywords: 'edit sql templates snippets load commands', run: openSqlTemplateEditor },
       { label: '本地历史 / 对比', hint: '查看保存快照', keywords: 'local history timeline diff compare', run: openFileHistory },
       { label: '回收站', hint: '恢复已删除文件', keywords: 'trash recycle bin restore deleted', run: openTrash },
       { label: '跳转到行', hint: 'Ctrl+G', keywords: 'go to line goto line', run: goToLine },
@@ -9249,7 +9418,7 @@
 
   function closeModal() {
     var root = $('#modal-root');
-    if (!root.classList.contains('hidden') && motionAllowed() && state.bootHidden) {
+    if (!root.classList.contains('hidden') && motionAllowed() && state.bootHidden && !state.modalNoAnim) {
       var modal = root.querySelector('.modal');
       if (modal) {
         var rect = modal.getBoundingClientRect();
@@ -9282,6 +9451,7 @@
       }
     }
     root.classList.add('hidden');
+    root.classList.remove('modal-no-anim');
     root.innerHTML = '';
     state.modalCancel = null;
     if (state.rightPicker) {
@@ -9372,6 +9542,20 @@
     setActiveHelpToc(Number(active.getAttribute('data-index')));
   }
 
+  function helpSyntaxHtml(item) {
+    if (item.dblink && window.marked && window.DOMPurify) {
+      var html = marked.parse(item.syntax || '', {
+        gfm: true,
+        breaks: false,
+        mangle: false,
+        headerIds: false
+      });
+      return '<div class="help-markdown markdown-body">' +
+        DOMPurify.sanitize(html, { USE_PROFILES: { html: true } }) + '</div>';
+    }
+    return '<pre>' + esc(item.syntax) + '</pre>';
+  }
+
   function renderMarkdownHelp(query) {
     var listEl = $('#help-list');
     if (!listEl) return;
@@ -9393,13 +9577,14 @@
       var item = entry.item;
       return '<div class="help-section" id="help-sec-' + entry.index + '" data-index="' + entry.index + '">' +
         '<h3>' + esc(item.title) + '</h3>' +
-        '<pre>' + esc(item.syntax) + '</pre>' +
+        helpSyntaxHtml(item) +
         '<p>' + esc(item.note || '') + '</p>' +
         (item.insertable ? '<button class="help-insert" data-help="' + entry.index + '">插入到光标处</button>' : '') +
         (item.dblink ? '<button class="help-insert" data-dblink-insert="1">快速插入 DBLINK</button>' : '') +
         (item.dblink ? '<button class="help-edit" data-dblink="1">编辑 DBLINK 速查</button>' : '') +
         '</div>';
     }).join('');
+    highlightSqlBlocks(listEl);
     syncHelpToc();
   }
 
@@ -9449,8 +9634,12 @@
       state.dblinkLinks = Array.isArray(data.links) ? data.links : [];
       var entry = dblinkHelpEntry();
       if (!entry) return;
-      entry.syntax = data.text || entry.syntax;
-      if (isMarkdownHelpOpen()) renderMarkdownHelp($('#help-filter') ? $('#help-filter').value : '');
+      var next = data.text || entry.syntax;
+      var changed = next !== entry.syntax;
+      entry.syntax = next;
+      if (changed && isMarkdownHelpOpen()) {
+        renderMarkdownHelp($('#help-filter') ? $('#help-filter').value : '');
+      }
     }).catch(function () { /* help remains usable with placeholder */ });
   }
 
@@ -9467,7 +9656,11 @@
   }
 
   function openDblinkInsertPalette() {
+    if (closeModalIfTitle('插入 DBLINK')) return;
+    if (state.dblinkOpening) return;
+    state.dblinkOpening = true;
     var show = function (links) {
+      state.dblinkOpening = false;
       if (!links || !links.length) {
         toast('data/dblink.md 的「快速插入列表」还没有条目', 'error');
         return;
@@ -9486,8 +9679,12 @@
       state.dblinkLinks = Array.isArray(data.links) ? data.links : [];
       show(state.dblinkLinks);
     }).catch(function (err) {
-      if (state.dblinkLinks && state.dblinkLinks.length) show(state.dblinkLinks);
-      else toast(err.message, 'error');
+      if (state.dblinkLinks && state.dblinkLinks.length) {
+        show(state.dblinkLinks);
+      } else {
+        state.dblinkOpening = false;
+        toast(err.message, 'error');
+      }
     });
   }
 
@@ -9507,6 +9704,7 @@
     var editor = $('#dblink-editor');
     var close = function (reopen) {
       state.modalCancel = null;
+      if (reopen) state.modalNoAnim = true;
       closeModal();
       if (reopen) setTimeout(function () { openMarkdownHelp('dblink'); }, 0);
     };
@@ -9515,6 +9713,7 @@
       if (button) { button.disabled = true; button.textContent = '保存中…'; }
       api.put('/api/dblink', { text: editor.value }).then(function (data) {
         if (entry) entry.syntax = data.text || editor.value;
+        state.dblinkLinks = Array.isArray(data.links) ? data.links : state.dblinkLinks;
         close(true);
         toast('DBLINK 速查已保存', 'ok');
       }).catch(function (err) {
@@ -9537,7 +9736,10 @@
     if (!$('#modal-root').classList.contains('hidden')) cancelModal();
     var initial = typeof query === 'string' ? query : '';
     var root = $('#modal-root');
+    var noAnim = !!state.modalNoAnim;
+    state.modalNoAnim = false;
     root.classList.remove('hidden');
+    if (noAnim) root.classList.add('modal-no-anim');
     root.innerHTML = '<div class="modal help-modal" role="dialog" aria-modal="true" aria-label="Markdown 与 Mermaid 语法速查">' +
       '<div class="modal-head"><div class="modal-title">Markdown / Mermaid 语法速查</div>' +
       '<button class="modal-close" id="help-close" title="关闭">' + icon('close') + '</button></div>' +
@@ -9555,7 +9757,12 @@
     var filter = $('#help-filter');
     filter.value = initial;
     filter.focus();
-    filter.addEventListener('input', function () { renderMarkdownHelp(filter.value); });
+    var filterTimer = null;
+    filter.addEventListener('input', function () {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(function () { renderMarkdownHelp(filter.value); }, 45);
+    });
+    if (noAnim) setTimeout(function () { root.classList.remove('modal-no-anim'); }, 30);
     var closeHelp = function () {
       state.modalCancel = null;
       closeModal();
