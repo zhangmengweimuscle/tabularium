@@ -9575,13 +9575,18 @@
     }
     listEl.innerHTML = items.map(function (entry) {
       var item = entry.item;
+      var heading = '<h3>' + esc(item.title) + '</h3>';
+      if (item.dblink) {
+        heading = '<div class="help-section-head">' + heading +
+          '<div class="help-dblink-actions">' +
+          '<button class="help-insert" data-dblink-insert="1">快速插入 DBLINK</button>' +
+          '<button class="help-edit" data-dblink="1">编辑 DBLINK 速查</button></div></div>';
+      }
       return '<div class="help-section" id="help-sec-' + entry.index + '" data-index="' + entry.index + '">' +
-        '<h3>' + esc(item.title) + '</h3>' +
+        heading +
         helpSyntaxHtml(item) +
         '<p>' + esc(item.note || '') + '</p>' +
         (item.insertable ? '<button class="help-insert" data-help="' + entry.index + '">插入到光标处</button>' : '') +
-        (item.dblink ? '<button class="help-insert" data-dblink-insert="1">快速插入 DBLINK</button>' : '') +
-        (item.dblink ? '<button class="help-edit" data-dblink="1">编辑 DBLINK 速查</button>' : '') +
         '</div>';
     }).join('');
     highlightSqlBlocks(listEl);

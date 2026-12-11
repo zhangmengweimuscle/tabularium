@@ -694,10 +694,28 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .sql-template-row-label { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .sql-template-row-hint { overflow: hidden; color: var(--faint); font-family: var(--mono); font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
 .sql-template-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
-.sql-template-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; }
+.sql-template-form label { flex: none; display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; }
 .sql-template-text { flex: 1; min-height: 180px; resize: none; font-family: var(--mono); font-size: 12px; line-height: 1.6; }
-.sql-template-actions { display: flex; align-items: center; gap: 10px; }
-.sql-template-tip { color: var(--faint); font-size: 9.5px; line-height: 1.5; }
+.sql-template-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 30px;
+}
+.sql-template-actions .ghost-btn {
+  flex: none;
+  height: 30px;
+  white-space: nowrap;
+}
+.sql-template-tip {
+  flex: 1 1 220px;
+  min-width: 0;
+  color: var(--faint);
+  font-size: 9.5px;
+  line-height: 1.5;
+}
 
 @media (max-width: 700px) {
   .sql-template-body { flex-direction: column; }
@@ -2942,11 +2960,17 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .modal-foot {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px 18px;
   border-top: 1px solid var(--line);
   background: var(--paper);
+}
+.modal-foot > .ghost-btn,
+.modal-foot > .primary-btn {
+  flex: none;
+  white-space: nowrap;
 }
 
 .field-label {
@@ -2995,6 +3019,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 }
 
 .primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 36px;
   padding: 0 18px;
   border: none;
@@ -3003,12 +3030,16 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
   color: #fff;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1;
 }
 
 .primary-btn:hover { background: var(--accent-ink); }
 .primary-btn:disabled { opacity: .45; cursor: default; }
 
 .ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 36px;
   padding: 0 14px;
   border: 1px solid var(--line-strong);
@@ -3016,6 +3047,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
   background: transparent;
   color: var(--muted);
   font-size: 13px;
+  line-height: 1;
 }
 
 .ghost-btn:hover { background: var(--hover); color: var(--text); }
@@ -3401,6 +3433,31 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
   color: var(--text);
 }
 
+.help-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  margin: 0 0 7px;
+}
+
+.help-section-head h3 { margin: 0; }
+
+.help-dblink-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.help-dblink-actions .help-insert,
+.help-dblink-actions .help-edit {
+  margin-top: 0;
+  margin-left: 0;
+}
+
 .help-section pre {
   margin: 0 0 7px;
   padding: 9px 11px;
@@ -3466,16 +3523,26 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .help-insert:hover,
 .help-edit:hover { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
 
-.dblink-modal { width: min(860px, 100%); height: min(720px, calc(100vh - 64px)); }
-.dblink-modal .modal-body { min-height: 0; display: flex; }
-.dblink-editor {
+.modal.dblink-modal {
+  width: min(980px, calc(100vw - 32px));
+  height: min(820px, calc(100vh - 32px));
+  max-height: calc(100vh - 32px);
+}
+.dblink-modal .modal-body {
   flex: 1;
-  width: 100%;
   min-height: 0;
-  resize: none;
+  display: flex;
+}
+.dblink-editor {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 260px;
+  padding: 12px 14px;
+  resize: vertical;
   font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 1.7;
   white-space: pre;
   tab-size: 2;
 }
@@ -5775,7 +5842,13 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 
 .doc-preview-actions { display: flex; align-items: center; gap: 6px; }
 
-.small-btn { height: 28px; padding: 0 10px; font-size: 11.5px; }
+.small-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
 
 .doc-preview-body {
   flex: 1;
