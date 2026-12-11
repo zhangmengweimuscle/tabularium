@@ -538,6 +538,7 @@
       }, 240);
     });
     state.cm.setValue('');
+    state.cm.clearHistory();
   }
 
   function initMinimap(host) {
@@ -2011,33 +2012,42 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.7.19',
-    release: '2026.12.11.49',
+    version: '0.7.20',
+    release: '2026.12.11.50',
     date: '2026.12.11',
-    title: '更新新闻：恢复 Ctrl+P / Ctrl+Shift+P 浮层开合',
-    summary: '0.7.18 的弹窗快捷键隔离带来一个回归：快速打开 / 命令面板已经打开时，再按 Ctrl+P / Ctrl+Shift+P 无法关闭。0.7.19 恢复这两个浮层的同键开合，同时保留保存冲突弹窗的快捷键隔离。',
+    title: '更新新闻：切换标签后 Ctrl+Z 不再带回上一个文件',
+    summary: '定位到 0.7.19 内网覆盖的最后一条路径：切换标签时 CodeMirror 的 setValue 会把整篇替换写进撤销历史；按 Ctrl+Z 可以把上一个文件的内容完整带回当前标签，再保存就覆盖当前文件。0.7.20 在每次切换/重载后清空撤销历史。',
     sections: [
       {
         title: '修复',
         items: [
-          '快速打开：Ctrl+P 打开；再按一次 Ctrl+P 关闭，不再只拦截。',
-          '命令面板：Ctrl+Shift+P 打开；再按一次 Ctrl+Shift+P 关闭。',
-          '保存冲突等普通弹窗仍不允许 Ctrl+P / Ctrl+Tab / Ctrl+S 穿透，避免误切标签。'
+          '切换标签后清空 CodeMirror 撤销/重做历史，Ctrl+Z 只能撤销当前文件自己的编辑。',
+          '重载文件、外部修改后重新加载也清空历史，避免旧内容通过撤销回到编辑器。',
+          '保留保存冲突弹窗的快捷键隔离、Ctrl+P / Ctrl+Shift+P 同键开合和 0.7.18 的保存标签绑定。'
         ]
       },
       {
         title: '验证',
         items: [
-          '0.7.19 实测 Ctrl+P 打开快速打开、筛选 minimap、点击和 Enter 都能打开文件。',
-          '快速打开状态下第二次 Ctrl+P 关闭；Ctrl+Shift+P 命令面板同样开合。',
-          'Escape 关闭、外部修改冲突弹窗阻断 Ctrl+Tab 仍然正常。'
+          '6000 行大文件 A/B 切换后按 Ctrl+Z：B 仍保持 B 内容，不再出现 A 的正文。',
+          '切换后 Ctrl+Z 再 Ctrl+S：磁盘 B 仍为 B 原文，A 不会被写进 B。',
+          'Ctrl+P 打开/筛选/Enter、第二次 Ctrl+P 关闭、Ctrl+Shift+P 命令面板开合均通过。'
         ]
       }
     ],
-    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.18_pre.exe。0.7.19 暂未发布 GitHub release。'
+    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.19_pre.exe。0.7.20 暂未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.7.19',
+      date: '2026.12.11',
+      title: 'Ctrl+P / Ctrl+Shift+P 浮层开合',
+      items: [
+        '快速打开、命令面板在打开状态下再次按同键可以关闭。',
+        '保存冲突弹窗仍阻断编辑器快捷键。'
+      ]
+    },
     {
       version: '0.7.18',
       date: '2026.12.11',
@@ -4668,6 +4678,7 @@
       if (state.active === path && state.cm) {
         current.loading = true;
         state.cm.setValue(file.text);
+        state.cm.clearHistory();
         current.loading = false;
         loadBookmarksFor(path);
         state.cm.setCursor({ line: 0, ch: 0 });
@@ -4879,7 +4890,10 @@
       state.cm.setOption('mode', modeFor(tab));
       state.cm.setOption('readOnly', !!tab.readonly && !tab.mount);
       tab.loading = true;
-      state.cm.setValue(tab.text);
+      if (!sameTab) {
+        state.cm.setValue(tab.text);
+        state.cm.clearHistory();
+      }
       tab.loading = false;
       if (pane === 'left') loadBookmarksFor(path);
       var pos = tab.cursor || { line: 0, ch: 0 };
@@ -5188,6 +5202,7 @@
         state.cm.setOption('readOnly', !!tab.readonly && !tab.mount);
         tab.loading = true;
         state.cm.setValue(tab.text);
+        state.cm.clearHistory();
         tab.loading = false;
         updateStatus();
         updateOutline();
