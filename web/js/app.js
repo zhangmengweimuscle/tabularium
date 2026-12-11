@@ -2012,34 +2012,43 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.7.21',
-    release: '2026.12.11.51',
+    version: '0.7.22',
+    release: '2026.12.11.52',
     date: '2026.12.11',
-    title: '更新新闻：每个标签使用独立 CodeMirror 文档',
-    summary: '0.7.19/0.7.20 仍可能在内网出现“标签名换了、正文还是上一个文件”的问题。根因是多个标签复用同一个 CodeMirror 文档，切换依赖 setValue。0.7.21 改为每个标签独立 CodeMirror.Doc，用 swapDoc 切换，正文、撤销历史、筛选和光标彻底隔离。',
+    title: '更新新闻：历史对比大窗口、折叠相同行、滚动不闪',
+    summary: '本地历史对比改为近全屏窗口；大文件默认只显示变更及上下文，相同行折叠，并可一键展开完整文件。对比窗口关闭入场动画，避免滚动时闪烁；替换、收藏夹、更新新闻等被 660px 覆盖的弹窗也恢复到设计宽度。',
     sections: [
       {
-        title: '修复',
+        title: '改进',
         items: [
-          '每个打开的文件拥有独立 CodeMirror.Doc；切换标签时 swapDoc，不再用 setValue 覆盖同一个文档。',
-          '标签名与正文由同一个文档切换完成；即使大文件刷新慢，也不会出现“新文件名 + 旧正文”。',
-          '撤销/重做历史按文件保留：在 B 按 Ctrl+Z 不会带回 A；切回 A 仍能撤销 A 自己的编辑。',
-          '重载、外部修改、双屏切换仍然只影响对应文件。'
+          '历史版本对比：1320×772 近全屏，左右行号和变更区有更多空间。',
+          '大文件对比默认折叠未变化行，只保留变更附近 3 行和“省略 N 行”；可点「显示完整文件」展开。',
+          '对比窗口禁用 modal 入场动画，完整模式下给行加渲染隔离，减少上下滚动闪烁。',
+          '全工作区替换恢复到 980px，收藏夹 860px，更新新闻 760px，不再被 `.modal.wide` 的 660px 覆盖。'
         ]
       },
       {
         title: '验证',
         items: [
-          '6000 行 A/B 用 Ctrl+P 打开后连续 Ctrl+Tab：每次 active 路径、首行和行数都匹配。',
-          '在 A 编辑后切到 B 按 Ctrl+Z：B 仍为 B；切回 A 撤销可恢复 A 自己的编辑。',
-          'Ctrl+P 打开/筛选/Enter、Ctrl+Shift+P 开合、保存冲突弹窗隔离均保持正常。'
+          '6000 行文件单行变更：默认只渲染 5 行左右，1320×772 窗口无需滚动；展开后 6004 行可滚动到 62000px。',
+          '历史列表 920px、对比窗口 1320×772，动画名为 none，底栏与滚动区不重叠。',
+          '展开 / 仅看变更切换正常，行号与折叠提示正确。'
         ]
       }
     ],
-    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.20_pre.exe。0.7.21 暂未发布 GitHub release。'
+    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.21_pre.exe。0.7.22 暂未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.7.21',
+      date: '2026.12.11',
+      title: '每个标签独立 CodeMirror 文档',
+      items: [
+        '每个标签独立 CodeMirror.Doc，切换用 swapDoc，正文、光标、撤销历史彻底隔离。',
+        '解决标签名换了、正文还是上一个文件的问题。'
+      ]
+    },
     {
       version: '0.7.20',
       date: '2026.12.11',
@@ -7656,27 +7665,64 @@
   function diffLines(oldText, newText) {
     var a = String(oldText || '').split('\n');
     var b = String(newText || '').split('\n');
-    if (a.length * b.length > 1400000) {
-      return a.map(function (line) { return { type: 'del', text: line }; })
-        .concat(b.map(function (line) { return { type: 'add', text: line }; }));
+    var start = 0;
+    while (start < a.length && start < b.length && a[start] === b[start]) start++;
+    var endA = a.length - 1;
+    var endB = b.length - 1;
+    while (endA >= start && endB >= start && a[endA] === b[endB]) { endA--; endB--; }
+    var out = [];
+    for (var k = 0; k < start; k++) out.push({ type: 'same', text: a[k] });
+    var midA = a.slice(start, endA + 1);
+    var midB = b.slice(start, endB + 1);
+    var i;
+    var j;
+    if (midA.length * midB.length > 1400000) {
+      midA.forEach(function (line) { out.push({ type: 'del', text: line }); });
+      midB.forEach(function (line) { out.push({ type: 'add', text: line }); });
+    } else {
+      var dp = new Array(midA.length + 1);
+      for (i = 0; i <= midA.length; i++) dp[i] = new Uint32Array(midB.length + 1);
+      for (i = midA.length - 1; i >= 0; i--) {
+        for (j = midB.length - 1; j >= 0; j--) {
+          dp[i][j] = midA[i] === midB[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      i = 0;
+      j = 0;
+      while (i < midA.length && j < midB.length) {
+        if (midA[i] === midB[j]) { out.push({ type: 'same', text: midA[i] }); i++; j++; }
+        else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ type: 'del', text: midA[i] }); i++; }
+        else { out.push({ type: 'add', text: midB[j] }); j++; }
+      }
+      while (i < midA.length) out.push({ type: 'del', text: midA[i++] });
+      while (j < midB.length) out.push({ type: 'add', text: midB[j++] });
     }
-    var dp = new Array(a.length + 1);
-    for (var i = 0; i <= a.length; i++) dp[i] = new Uint32Array(b.length + 1);
-    for (i = a.length - 1; i >= 0; i--) {
-      for (var j = b.length - 1; j >= 0; j--) {
-        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    for (k = endA + 1; k < a.length; k++) out.push({ type: 'same', text: a[k] });
+    return out;
+  }
+
+  function compactDiffRows(rows, context) {
+    var keep = new Uint8Array(rows.length);
+    var changed = false;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].type === 'same') continue;
+      changed = true;
+      var from = Math.max(0, i - context);
+      var to = Math.min(rows.length - 1, i + context);
+      for (var j = from; j <= to; j++) keep[j] = 1;
+    }
+    if (!changed) return [];
+    var out = [];
+    var skipped = 0;
+    for (i = 0; i < rows.length; i++) {
+      if (keep[i]) {
+        if (skipped) { out.push({ type: 'gap', count: skipped }); skipped = 0; }
+        out.push(rows[i]);
+      } else {
+        skipped++;
       }
     }
-    var out = [];
-    i = 0;
-    j = 0;
-    while (i < a.length && j < b.length) {
-      if (a[i] === b[j]) { out.push({ type: 'same', text: a[i] }); i++; j++; }
-      else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ type: 'del', text: a[i] }); i++; }
-      else { out.push({ type: 'add', text: b[j] }); j++; }
-    }
-    while (i < a.length) out.push({ type: 'del', text: a[i++] });
-    while (j < b.length) out.push({ type: 'add', text: b[j++] });
+    if (skipped) out.push({ type: 'gap', count: skipped });
     return out;
   }
 
@@ -7725,27 +7771,54 @@
       var rows = diffLines(saved.text, current);
       var oldNo = 0;
       var newNo = 0;
-      var html = rows.map(function (row) {
+      var numbered = rows.map(function (row) {
         if (row.type === 'same') { oldNo++; newNo++; }
         else if (row.type === 'del') oldNo++;
         else newNo++;
-        var sign = row.type === 'add' ? '+' : (row.type === 'del' ? '−' : ' ');
-        return '<div class="history-diff-row ' + row.type + '">' +
-          '<span class="history-ln">' + (row.type === 'add' ? '' : oldNo) + '</span>' +
-          '<span class="history-ln">' + (row.type === 'del' ? '' : newNo) + '</span>' +
-          '<span class="history-sign">' + sign + '</span>' +
-          '<code>' + esc(row.text || ' ') + '</code></div>';
-      }).join('');
+        return { type: row.type, text: row.text, oldNo: oldNo, newNo: newNo };
+      });
+      var changed = numbered.some(function (row) { return row.type !== 'same'; });
+      var expanded = numbered.length <= 1800;
       var root = $('#modal-root');
-      root.innerHTML = '<div class="modal wide history-modal" role="dialog" aria-modal="true" aria-label="历史版本对比">' +
+      root.innerHTML = '<div class="modal wide history-modal history-diff-modal" role="dialog" aria-modal="true" aria-label="历史版本对比">' +
         '<div class="modal-head"><div><div class="modal-title">历史版本 · ' + esc(saved.time || item.time) + '</div>' +
         '<div class="modal-sub">左边是历史版本，右边是当前编辑器；绿色是新增，红色是删除。</div></div>' +
         '<button class="modal-close" id="history-close">' + icon('close') + '</button></div>' +
-        '<div class="modal-body"><div class="history-diff">' + html + '</div></div>' +
+        '<div class="modal-body"><div id="history-diff" class="history-diff"></div></div>' +
         '<div class="modal-foot"><button class="ghost-btn" id="history-back">← 返回历史</button>' +
+        '<button class="ghost-btn' + (changed && numbered.length > 1800 ? '' : ' hidden') + '" id="history-diff-toggle">' +
+        (expanded ? '仅看变更' : '显示完整文件') + '</button>' +
         '<span class="modal-foot-gap"></span>' +
         '<button class="ghost-btn" id="history-cancel">关闭</button>' +
         (tab.readonly ? '' : '<button class="primary-btn" id="history-restore">恢复到编辑器</button>') + '</div></div>';
+      var diffEl = $('#history-diff');
+      var toggle = $('#history-diff-toggle');
+      var renderDiff = function () {
+        var visible = expanded ? numbered : compactDiffRows(numbered, 3);
+        diffEl.classList.toggle('is-full', expanded);
+        if (!visible.length) {
+          diffEl.innerHTML = '<div class="history-diff-empty">这一版与当前内容没有差异。</div>';
+        } else {
+          diffEl.innerHTML = visible.map(function (row) {
+            if (row.type === 'gap') {
+              return '<div class="history-diff-gap">… 省略 ' + row.count + ' 行未变化内容 …</div>';
+            }
+            var sign = row.type === 'add' ? '+' : (row.type === 'del' ? '−' : ' ');
+            return '<div class="history-diff-row ' + row.type + '">' +
+              '<span class="history-ln">' + (row.type === 'add' ? '' : row.oldNo) + '</span>' +
+              '<span class="history-ln">' + (row.type === 'del' ? '' : row.newNo) + '</span>' +
+              '<span class="history-sign">' + sign + '</span>' +
+              '<code>' + esc(row.text || ' ') + '</code></div>';
+          }).join('');
+        }
+        if (toggle) toggle.textContent = expanded ? '仅看变更' : '显示完整文件';
+      };
+      renderDiff();
+      if (toggle) toggle.addEventListener('click', function () {
+        expanded = !expanded;
+        diffEl.scrollTop = 0;
+        renderDiff();
+      });
       state.modalCancel = function () { state.modalCancel = null; closeModal(); };
       $('#history-close').addEventListener('click', function () { cancelModal(); });
       $('#history-cancel').addEventListener('click', function () { cancelModal(); });
