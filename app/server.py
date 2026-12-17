@@ -6,6 +6,7 @@ import logging
 import mimetypes
 import os
 import posixpath
+import re
 import sys
 import threading
 import time
@@ -13,7 +14,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from . import clipboard, config, dblink, events, favorites, frontmatter, fsx, history as history_store, honors, indexdb, office, paths, replace, sqlsnippets, tasks
+from . import clipboard, config, dblink, events, favorites, frontmatter, fsx, history as history_store, honors, indexdb, office, paths, replace, repertorium, sqlsnippets, tasks
 
 LOG = logging.getLogger("tabularium.server")
 
@@ -317,9 +318,54 @@ class Handler(BaseHTTPRequestHandler):
         except BrokenPipeError:
             pass
 
+    def _repertorium(self, method: str, sub: str, params: dict[str, list[str]]) -> None:
+        """Same-origin allowlisted gateway; Repertorium tokens stay in Python."""
+        if method == "GET" and sub == "config":
+            self._json(200, repertorium.public_config())
+            return
+        if method in ("PUT", "POST") and sub == "config":
+            body = self._body_json()
+            self._json(200, repertorium.configure(bool(body.get("enabled")), str(body.get("runtime_path") or "")))
+            return
+        if method == "POST" and sub == "test":
+            body = self._body_json()
+            self._json(200, repertorium.test_connection(str(body.get("runtime_path") or "")))
+            return
+        if method in ("PUT", "POST") and sub == "reader":
+            body = self._body_json()
+            reader = repertorium.save_reader(body.get("reader") if isinstance(body.get("reader"), dict) else body)
+            self._json(200, {"ok": True, "reader": reader})
+            return
+        if method == "GET" and sub == "browse":
+            self._json(200, repertorium.browse((params.get("path") or [""])[0]))
+            return
+        if method != "GET":
+            raise fsx.ApiError("资料阅读接口只读", 405, "method_not_allowed")
+        if sub.startswith("assets/"):
+            asset_id = sub[len("assets/"):]
+            mime, body = repertorium.proxy_asset(asset_id)
+            self._headers(200, mime, len(body))
+            try:
+                self.wfile.write(body)
+            except BrokenPipeError:
+                pass
+            return
+        m = re.fullmatch(r"documents/([A-Za-z0-9_.:-]+)/markdown", sub)
+        if m:
+            self._json(200, repertorium.proxy_markdown(m.group(1), {"version": params.get("version") or []}))
+            return
+        allowed = {"limit", "cursor", "format", "status", "group_by", "per_document", "q", "version", "start"}
+        forwarded = {key: values for key, values in params.items() if key in allowed}
+        endpoint = "/" + sub
+        self._json(200, repertorium.proxy_json(endpoint, forwarded))
+
     def _api(self, method: str, path: str, query: str) -> None:
         params = urllib.parse.parse_qs(query)
         ws = self.ctx.workspace
+
+        if path.startswith("/api/repertorium/"):
+            self._repertorium(method, path[len("/api/repertorium/"):], params)
+            return
 
         if method == "GET" and path == "/api/favorites":
             self._json(200, {"ok": True, **favorites.list_items()})

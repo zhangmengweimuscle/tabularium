@@ -70,6 +70,8 @@
     version: '',
     release: '',
     workspace: '',
+    repertorium: null,
+    readerReturn: null,
     mounts: [],
     recent: [],
     theme: 'system',
@@ -2012,34 +2014,51 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.7.22',
-    release: '2026.12.11.52',
-    date: '2026.12.11',
-    title: '更新新闻：历史对比大窗口、折叠相同行、滚动不闪',
-    summary: '本地历史对比改为近全屏窗口；大文件默认只显示变更及上下文，相同行折叠，并可一键展开完整文件。对比窗口关闭入场动画，避免滚动时闪烁；替换、收藏夹、更新新闻等被 660px 覆盖的弹窗也恢复到设计宽度。',
+    version: '0.8.0',
+    release: '2026.12.17.53',
+    date: '2026.12.17',
+    title: '更新新闻：可选接入 Repertorium 资料阅读',
+    summary: 'Tabularium 0.8.0 新增可选的 Repertorium 资料阅读模块：默认关闭、手工配置发现文件；Python 后端代理鉴权请求和图片，令牌不进入页面；阅读模式、固定资料库/目录、按文件归集的缩进搜索、阅读现场持久化和 Alt+R/Q/O 快捷键。',
     sections: [
       {
-        title: '改进',
+        title: '新增 · 资料阅读',
         items: [
-          '历史版本对比：1320×772 近全屏，左右行号和变更区有更多空间。',
-          '大文件对比默认折叠未变化行，只保留变更附近 3 行和“省略 N 行”；可点「显示完整文件」展开。',
-          '对比窗口禁用 modal 入场动画，完整模式下给行加渲染隔离，减少上下滚动闪烁。',
-          '全工作区替换恢复到 980px，收藏夹 860px，更新新闻 760px，不再被 `.modal.wide` 的 660px 覆盖。'
+          '设置 → 资料阅读（Repertorium）：手工选择 runtime.json，测试连接成功后保存并启用；默认关闭、可禁用、可重连，不自动启动外部程序。',
+          '独立资料阅读工作区：固定左侧资料库和当前目录，正文舒适行宽，宽表横向滚动，图片经后端代理，partial 警告置顶。',
+          '搜索按文件名归集：一个文件一个父项，标题路径/表名分组，命中摘要在组内缩进；支持每文件更多命中、cursor 加载更多文件和表格行 start 定位高亮。',
+          '资料内 repertorium:// 链接在应用内跳转；外部链接点击后新开；未解析链接不可点击并说明原因。',
+          '接入配置和阅读/搜索现场持久化在 data/repertorium.json；切换阅读与脚本不丢未保存内容、撤销栈、光标和双方滚动位置。',
+          '新增 Alt+R（脚本 ↔ 阅读）、Alt+Q（阅读搜索）、Alt+O（阅读目录）；F1 速查和命令面板同步。'
+        ]
+      },
+      {
+        title: '安全 / 兼容',
+        items: [
+          '只代理白名单只读端点；Repertorium X-Token 只存在 Python 进程中，每次连接重读 runtime.json，页面 DOM/URL/日志不出现 Repertorium 令牌。',
+          '未启用时 /api/repertorium 代理拒绝请求；原编辑、归档、搜索、任务、周报、快捷键不变。'
         ]
       },
       {
         title: '验证',
         items: [
-          '6000 行文件单行变更：默认只渲染 5 行左右，1320×772 窗口无需滚动；展开后 6004 行可滚动到 62000px。',
-          '历史列表 920px、对比窗口 1320×772，动画名为 none，底栏与滚动区不重叠。',
-          '展开 / 仅看变更切换正常，行号与折叠提示正确。'
+          '隔离 Repertorium 0.2.0 + DOCX/XLSX/HTML 样例：启用、资料库、阅读、警告、目录、图片代理、分组搜索、表格行定位、Alt+R 往返、Alt+Q/O、设置弹窗均已实测。',
+          '默认关闭代理返回 403；页面不出现 Repertorium token；原工作区文件、未保存状态和标签位置保持不变。'
         ]
       }
     ],
-    note: '已有工作区和 data 目录不需要迁移，直接替换 exe 即可；回滚版保留在 dist/Tabularium_0.7.21_pre.exe。0.7.22 暂未发布 GitHub release。'
+    note: '资料阅读是可选本机模块，不影响原有离线使用；已有 data 目录直接沿用。0.8.0 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.7.22',
+      date: '2026.12.11',
+      title: '历史对比大窗口与滚动优化',
+      items: [
+        '历史对比改为近全屏，大文件默认折叠相同行，可展开完整文件。',
+        '替换、收藏夹、更新新闻等弹窗恢复设计宽度。'
+      ]
+    },
     {
       version: '0.7.21',
       date: '2026.12.11',
@@ -9433,7 +9452,7 @@
   }
 
   function commandPaletteItems() {
-    return [
+    var items = [
       { label: '保存当前文件', hint: 'Ctrl+S', keywords: 'save file write', run: function () { saveActive(false); } },
       { label: '格式化当前 SQL', hint: '选中文本或光标所在 SQL 块', keywords: 'format sql beautify', run: formatSqlAtCursor },
       { label: '插入 SQL 片段', hint: '常用取数模板', keywords: 'insert snippet template', run: openSqlSnippetPalette },
@@ -9473,6 +9492,15 @@
       { label: '在下方插入行', hint: 'Ctrl+Enter', keywords: 'insert line below new line', run: function () { insertLineBelow(state.cm); } },
       { label: '在上方插入行', hint: 'Ctrl+Shift+Enter', keywords: 'insert line above new line', run: function () { insertLineAbove(state.cm); } }
     ];
+    if (repState().enabled) {
+      items.unshift(
+        { label: '资料阅读：切换阅读 / 脚本', hint: 'Alt+R', keywords: 'repertorium reader reading toggle docs', run: repToggle },
+        { label: '资料阅读：搜索资料', hint: 'Alt+Q', keywords: 'repertorium search documents grouped', run: function () { if (!repState().active) repEnter(); repOpenSearch(true); } },
+        { label: '资料阅读：展开 / 收起目录', hint: 'Alt+O', keywords: 'repertorium outline sidebar navigation', run: function () { if (!repState().active) repEnter(); repToggleSidebar(); } }
+      );
+    }
+    items.push({ label: '资料阅读：接入设置（Repertorium）', hint: repState().enabled ? '已启用' : '未启用 · 手工配置', keywords: 'repertorium settings runtime reading integration', run: repOpenSettings });
+    return items;
   }
 
   function openCommandPalette() {
@@ -9723,7 +9751,8 @@
     { group: '参考', title: '新建项目文件夹', syntax: '侧栏 + 或 ⋯ → 新建项目文件夹\n年份 → 项目名 → 创建\n可选：同时建 MD / 打开资源管理器', note: '默认取当前文件所在年份，也可点已有年份；创建后项目文件夹会自动选中，按 Ctrl+V 或侧栏「粘贴文件」把需求、审批和系统文件放进去。', insertable: false },
     { group: '参考', title: '查找 / 替换', syntax: 'Ctrl+F        打开查找 / 收起替换\nEnter / F3    下一个\nShift+Enter / Shift+F3  上一个\nCtrl+H        查找 + 替换\nAa            区分大小写\n.*            正则模式\n$1 / $2       替换里的捕获组', note: '查找框和替换框同时显示；替换状态下再按 Ctrl+F 可收起替换框。正则可直接替换，例如查找 `(alpha)\\s+(\\d+)`、替换 `$2-$1`；也支持输入 /.../i 形式。', insertable: false },
     { group: '参考', title: '分屏预览 / 同步滚动', syntax: '状态栏「分屏」     源码 / 分屏切换\n状态栏「同步滚动」  开 / 关同步\n编辑区 ↔ 预览       双向按相对位置滚动', note: '默认开启。Mermaid 或图片高度变化时可能有少量偏差，可以点状态栏「同步滚动」关掉，回到只手动滚预览。', insertable: false },
-    { group: '参考', title: '应用快捷键', syntax: 'Ctrl+S        保存\nCtrl+P        快速打开\nCtrl+F / Ctrl+H  查找 / 替换\nCtrl+Shift+F  全工作区搜索\nAlt+/         智能联想（语法 / 本地 / 表 / 字段）\nCtrl+Space    同上\nCtrl+Shift+L  选中所有相同词\nCtrl+Tab / Ctrl+Shift+Tab  下一个 / 上一个文档\nAlt+PageDown / Alt+PageUp  备用切文档\nCtrl+Enter / Ctrl+Shift+Enter  下方 / 上方插入行\nAlt+B         收藏夹\nAlt+D         插入 DBLINK\nShift+滚轮    标签横向滚动\nCtrl+D        复制当前行 / 选区\nCtrl+L        删除当前行（或 Ctrl+Shift+K）\nCtrl+Shift+↑/↓ 上移 / 下移当前行\nShift+Alt+←/→/↑/↓ 列选择\nEsc           退出列选择\nCtrl+F2       当前行打点 / 取消\nF2 / Shift+F2 下一 / 上一书签\nF1            本速查', note: '编辑器缩进固定 4 个空格：Tab 插入 4 空格，Shift+Tab 退 4 格。双击或选中一个词时，全文相同词会自动高亮；按 Ctrl+Shift+L 再选中全部相同词。Ctrl+Tab 在 Chrome 被浏览器占用时，用 Alt+PageDown / Alt+PageUp。Ctrl+Shift+P 命令面板支持英文关键字（save、find、split editor、next tab 等）。标签页多了以后，把鼠标放在顶部标签栏上直接滚轮 / Shift+滚轮即可横向滚动，两端会出现左右箭头。Alt+/ 打开带输入框的智能联想：语法在最前，本地标识符其次，表名和字段最后；输入 FH 19 可匹配 FHXXXXXXXX19。Ctrl+W 被 Chrome 保留，关标签请用 Alt+W。Ctrl+D 以前是 CodeMirror 默认的删除行，已改成更常用的复制当前行；删除行用 Ctrl+L。点行号（或左侧圆点）可打点，只用于定位，不会执行代码。', insertable: false }
+    { group: '参考', title: '应用快捷键', syntax: 'Ctrl+S        保存\nCtrl+P        快速打开\nCtrl+F / Ctrl+H  查找 / 替换\nCtrl+Shift+F  全工作区搜索\nAlt+/         智能联想（语法 / 本地 / 表 / 字段）\nCtrl+Space    同上\nCtrl+Shift+L  选中所有相同词\nCtrl+Tab / Ctrl+Shift+Tab  下一个 / 上一个文档\nAlt+PageDown / Alt+PageUp  备用切文档\nCtrl+Enter / Ctrl+Shift+Enter  下方 / 上方插入行\nAlt+B         收藏夹\nAlt+D         插入 DBLINK\nAlt+R         资料阅读 / 返回脚本（需启用）\nAlt+Q         资料搜索（仅阅读模式）\nAlt+O         展开 / 收起阅读目录（仅阅读模式）\nShift+滚轮    标签横向滚动\nCtrl+D        复制当前行 / 选区\nCtrl+L        删除当前行（或 Ctrl+Shift+K）\nCtrl+Shift+↑/↓ 上移 / 下移当前行\nShift+Alt+←/→/↑/↓ 列选择\nEsc           退出列选择；阅读搜索内关闭搜索\nCtrl+F2       当前行打点 / 取消\nF2 / Shift+F2 下一 / 上一书签\nF1            本速查', note: '编辑器缩进固定 4 个空格：Tab 插入 4 空格，Shift+Tab 退 4 格。双击或选中一个词时，全文相同词会自动高亮；按 Ctrl+Shift+L 再选中全部相同词。Ctrl+Tab 在 Chrome 被浏览器占用时，用 Alt+PageDown / Alt+PageUp。Ctrl+Shift+P 命令面板支持英文关键字（save、find、split editor、next tab 等）。标签页多了以后，把鼠标放在顶部标签栏上直接滚轮 / Shift+滚轮即可横向滚动，两端会出现左右箭头。Alt+/ 打开带输入框的智能联想：语法在最前，本地标识符其次，表名和字段最后；输入 FH 19 可匹配 FHXXXXXXXX19。Ctrl+W 被 Chrome 保留，关标签请用 Alt+W。Ctrl+D 以前是 CodeMirror 默认的删除行，已改成更常用的复制当前行；删除行用 Ctrl+L。点行号（或左侧圆点）可打点，只用于定位，不会执行代码。', insertable: false },
+    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         阅读搜索：按文件名归集，组内缩进命中\nAlt+O         展开 / 收起固定阅读目录\nEsc           关闭阅读搜索，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，不会自动启动或自动连接。只保存 runtime.json 路径，不保存令牌；令牌每次连接从发现文件重读。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
   ];
 
   MD_HELP.push({
@@ -11608,6 +11637,26 @@
         }
         return;
       }
+      if (ev.altKey && ev.key.toLowerCase() === 'r' && repState().enabled) {
+        ev.preventDefault();
+        repToggle();
+        return;
+      }
+      if (repState().active && ev.altKey && ev.key.toLowerCase() === 'q') {
+        ev.preventDefault();
+        repOpenSearch(true);
+        return;
+      }
+      if (repState().active && ev.altKey && ev.key.toLowerCase() === 'o') {
+        ev.preventDefault();
+        repToggleSidebar();
+        return;
+      }
+      if (repState().active && ev.key === 'Escape' && repReader().view === 'search') {
+        ev.preventDefault();
+        repCloseSearch();
+        return;
+      }
       if (state.hintPaletteOpen && ev.key === 'Escape') {
         ev.preventDefault();
         closeHintPalette(true);
@@ -11791,6 +11840,883 @@
     }, 60000);
   }
 
+  /* ---------- optional Repertorium reading mode ---------- */
+
+  var REP_READER_DEFAULT = {
+    view: 'doc', active: false, document_id: '', version_id: '', anchor: '', scroll_ratio: 0,
+    sidebar_open: true, sidebar_tab: 'library', focus: false, fullscreen: false, font_size: 16,
+    search: { query: '', format: '', status: '', per_document: 5, expanded: {},
+      current_document_id: '', current_version_id: '', current_label: '', scroll_ratio: 0 }
+  };
+
+  function repClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+  function repReader() {
+    var rep = repState();
+    if (!rep.reader || typeof rep.reader !== 'object') rep.reader = repClone(REP_READER_DEFAULT);
+    if (!rep.reader.search) rep.reader.search = repClone(REP_READER_DEFAULT.search);
+    return rep.reader;
+  }
+
+  function repState() {
+    if (!state.repertorium) {
+      state.repertorium = {
+        enabled: false, runtime_path: '', status: {}, reader: repClone(REP_READER_DEFAULT),
+        active: false, lib: { items: [], cursor: null, hasMore: false, loaded: false, filter: '' },
+        current: null, currentDoc: null, librarySeq: 0, docSeq: 0, searchSeq: 0,
+        search: { groups: [], hasMore: false, cursor: null, total: 0, loading: false, ran: false },
+        saveTimer: 0, scrollTimer: 0, bound: false
+      };
+    }
+    return state.repertorium;
+  }
+
+  function repSaveReaderSoon() {
+    var rep = repState();
+    if (!state.token || !rep.enabled) return;
+    clearTimeout(rep.saveTimer);
+    rep.saveTimer = setTimeout(function () {
+      var reader = repReader();
+      reader.active = !!rep.active;
+      api.put('/api/repertorium/reader', { reader: reader }).catch(function () { /* state save is best effort */ });
+    }, 220);
+  }
+
+  function repApplyConfig(data) {
+    var rep = repState();
+    rep.enabled = !!data.enabled;
+    rep.runtime_path = data.runtime_path || '';
+    rep.status = data.status || {};
+    if (data.reader && typeof data.reader === 'object') rep.reader = data.reader;
+    repReader();
+    var btn = $('#reader-btn');
+    if (btn) btn.classList.toggle('hidden', !rep.enabled);
+    repUpdateBadge();
+    if (!rep.enabled && rep.active) repExit();
+  }
+
+  function repUpdateBadge() {
+    var rep = repState();
+    var badge = $('#reader-conn-badge');
+    if (!badge) return;
+    if (!rep.enabled) { badge.textContent = '未启用'; badge.className = 'reader-badge'; return; }
+    if (rep.status && rep.status.connected) {
+      badge.textContent = 'Repertorium ' + (rep.status.version || '') + ' · ' + (rep.status.documents_total || 0) + ' 份';
+      badge.className = 'reader-badge ok';
+    } else {
+      badge.textContent = '未连接';
+      badge.className = 'reader-badge warn';
+    }
+  }
+
+  function repInit() {
+    var rep = repState();
+    if (rep.bound) return;
+    rep.bound = true;
+    var safe = function (id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); };
+    safe('#reader-btn', function () { repToggle(); });
+    safe('#reader-back', function () { repExit(); });
+    safe('#reader-settings-btn', repOpenSettings);
+    safe('#reader-empty-settings', repOpenSettings);
+    safe('#reader-empty-search', function () { repOpenSearch(true); });
+    safe('#reader-library-btn', function () { repShowSide('library'); repOpenSidebar(); });
+    safe('#reader-outline-btn', function () { repShowSide('outline'); repOpenSidebar(); });
+    safe('#reader-tab-library', function () { repShowSide('library'); });
+    safe('#reader-tab-outline', function () { repShowSide('outline'); });
+    safe('#reader-search-btn', function () { repOpenSearch(true); });
+    safe('#reader-search-run', function () { repRunSearch(false); });
+    safe('#reader-search-close', repCloseSearch);
+    safe('#reader-library-more', function () { repLoadLibrary(false); });
+    safe('#reader-search-more', function () { repRunSearch(true); });
+    safe('#reader-focus-btn', function () { repToggleFocus(); });
+    safe('#reader-fullscreen-btn', repToggleFullscreen);
+    var filter = $('#reader-filter');
+    if (filter) filter.addEventListener('input', function () { repState().lib.filter = filter.value || ''; repRenderLibrary(); });
+    var font = $('#reader-font-size');
+    if (font) font.addEventListener('change', function () {
+      var r = repReader(); r.font_size = Math.max(13, Math.min(24, Number(font.value) || 16));
+      repApplyReaderPrefs(); repSaveReaderSoon();
+    });
+    var input = $('#reader-search-input');
+    if (input) {
+      var timer = 0;
+      input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { if (input.value.trim()) repRunSearch(false); }, 350);
+      });
+      input.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(timer); repRunSearch(false); }
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); repCloseSearch(); }
+      });
+    }
+    ['#reader-search-format', '#reader-search-status'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('change', function () { repRunSearch(false); });
+    });
+    var main = $('#reader-main');
+    if (main) main.addEventListener('scroll', function () {
+      var rep = repState();
+      clearTimeout(rep.scrollTimer);
+      rep.scrollTimer = setTimeout(function () {
+        var max = Math.max(1, main.scrollHeight - main.clientHeight);
+        var ratio = Math.max(0, Math.min(1, main.scrollTop / max));
+        var reader = repReader();
+        if (reader.view === 'search') reader.search.scroll_ratio = ratio;
+        else reader.scroll_ratio = ratio;
+        repUpdateOutlineActive();
+        repSaveReaderSoon();
+      }, 160);
+    });
+    var article = $('#reader-article');
+    if (article) article.addEventListener('click', function (ev) {
+      var a = ev.target.closest('a');
+      if (!a) return;
+      if (a.classList.contains('reader-rep-link')) {
+        ev.preventDefault();
+        repOpenRepUrl(a.getAttribute('data-rep-url') || '');
+      } else if (a.classList.contains('reader-unresolved')) {
+        ev.preventDefault();
+      } else if ((a.getAttribute('href') || '').charAt(0) === '#') {
+        ev.preventDefault();
+        repJumpToAnchor((a.getAttribute('href') || '').slice(1));
+      }
+    });
+    var results = $('#reader-search-results');
+    if (results) results.addEventListener('click', function (ev) {
+      var more = ev.target.closest('[data-rep-more-group]');
+      if (more) {
+        var r = repReader();
+        r.search.per_document = Math.min(20, (Number(r.search.per_document) || 5) + 5);
+        repRunSearch(false);
+        return;
+      }
+      var hit = ev.target.closest('[data-rep-hit]');
+      if (hit) repOpenHit(hit.getAttribute('data-rep-hit'));
+      var head = ev.target.closest('[data-rep-group-head]');
+      if (head) {
+        var docId = head.getAttribute('data-rep-group-head');
+        var r2 = repReader();
+        r2.search.expanded[docId] = !r2.search.expanded[docId];
+        repRenderSearchResults();
+        repSaveReaderSoon();
+      }
+    });
+    var lib = $('#reader-library-list');
+    if (lib) lib.addEventListener('click', function (ev) {
+      var row = ev.target.closest('[data-rep-doc]');
+      if (!row) return;
+      repOpenDocument(row.getAttribute('data-rep-doc'), row.getAttribute('data-rep-version') || '', '');
+    });
+    var outline = $('#reader-outline');
+    if (outline) outline.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-rep-anchor]');
+      if (btn) repJumpToAnchor(btn.getAttribute('data-rep-anchor') || '');
+    });
+    document.addEventListener('fullscreenchange', function () {
+      var r = repReader();
+      r.fullscreen = !!(document.fullscreenElement && document.fullscreenElement.id === 'reader-workspace');
+      var b = $('#reader-fullscreen-btn');
+      if (b) b.textContent = r.fullscreen ? '退出全屏' : '全屏';
+      repSaveReaderSoon();
+    });
+    api.get('/api/repertorium/config').then(repApplyConfig).catch(function () {
+      var rep = repState(); rep.enabled = false; repApplyConfig(rep);
+    });
+  }
+
+  function repOpenSettings() {
+    var rep = repState();
+    var root = $('#modal-root');
+    if (!root.classList.contains('hidden')) cancelModal();
+    root.classList.remove('hidden');
+    root.innerHTML = '<div class="modal wide rep-settings-modal" role="dialog" aria-modal="true" aria-label="资料阅读接入设置">' +
+      '<div class="modal-head"><div><div class="modal-title">设置 · 资料阅读（Repertorium）</div>' +
+      '<div class="modal-sub">可选本机模块，默认关闭。只保存 runtime.json 路径，不保存令牌；令牌每次连接从发现文件重读。</div></div>' +
+      '<button class="modal-close" id="rep-set-close">' + icon('close') + '</button></div>' +
+      '<div class="modal-body"><label class="field-label" for="rep-runtime-path">Repertorium runtime.json 发现文件</label>' +
+      '<div class="rep-path-row"><input id="rep-runtime-path" class="text-input" spellcheck="false" autocomplete="off" value="' + esc(rep.runtime_path || '') + '" placeholder="例如 D:\\tabularium\\repertorium-data\\runtime.json">' +
+      '<button id="rep-browse-open" class="ghost-btn small-btn">浏览…</button></div>' +
+      '<div class="rep-path-actions"><button id="rep-use-hint" class="ghost-btn small-btn">填入默认提示路径</button><span class="rep-help">未保存启用前，不会向 Repertorium 发任何请求。</span></div>' +
+      '<div id="rep-browse-box" class="rep-browse hidden"></div>' +
+      '<div id="rep-test-result" class="rep-test-result">当前状态：' + (rep.enabled ? '已启用' : '未启用') + (rep.status && rep.status.connected ? ' · 上次连接 Repertorium ' + esc(rep.status.version || '') : '') + '</div>' +
+      '<div class="rep-settings-note">测试连接会显式请求 <code>/health</code> 和 <code>/documents?limit=1</code>，只显示脱敏后的应用版本、API 版本和资料数。保存并启用后，页面只调用 Tabularium 的同源代理；禁用不会删除阅读现场。</div></div>' +
+      '<div class="modal-foot"><button id="rep-disable" class="ghost-btn"' + (rep.enabled ? '' : ' disabled') + '>禁用接入</button><span class="modal-foot-gap"></span>' +
+      '<button id="rep-set-cancel" class="ghost-btn">取消</button><button id="rep-test" class="ghost-btn">测试连接</button>' +
+      '<button id="rep-enable" class="primary-btn">保存并启用</button></div></div>';
+    var pathInput = $('#rep-runtime-path');
+    var result = $('#rep-test-result');
+    var setResult = function (text, kind) {
+      result.textContent = text;
+      result.className = 'rep-test-result' + (kind ? ' ' + kind : '');
+    };
+    var close = function () { state.modalCancel = null; closeModal(); };
+    state.modalCancel = close;
+    $('#rep-set-close').addEventListener('click', close);
+    $('#rep-set-cancel').addEventListener('click', close);
+    $('#rep-use-hint').addEventListener('click', function () { pathInput.value = 'repertorium-data\\runtime.json'; pathInput.focus(); });
+    var browseDir = function (dir) {
+      api.get(withQuery('/api/repertorium/browse', 'path', dir || '')).then(function (data) {
+        var box = $('#rep-browse-box');
+        if (!box) return;
+        box.classList.remove('hidden');
+        box.innerHTML = '<div class="rep-browse-head"><button class="ghost-btn small-btn" id="rep-browse-up"' + (data.parent ? '' : ' disabled') + '>上一级</button><span>' + esc(data.path || '') + '</span></div>' +
+          (data.runtimes || []).map(function (item) {
+            return '<button class="rep-browse-item runtime" data-rep-pick="' + esc(item.path) + '">runtime.json · ' + esc(item.path) + '</button>';
+          }).join('') +
+          (data.dirs || []).map(function (item) {
+            return '<button class="rep-browse-item" data-rep-dir="' + esc(item.path) + '">▸ ' + esc(item.name) + '</button>';
+          }).join('') + (!(data.runtimes || []).length && !(data.dirs || []).length ? '<div class="rep-browse-empty">这个目录里没有子目录或 runtime.json</div>' : '');
+        var up = $('#rep-browse-up');
+        if (up) up.addEventListener('click', function () { browseDir(data.parent || data.path); });
+        $$('[data-rep-dir]', box).forEach(function (btn) { btn.addEventListener('click', function () { browseDir(btn.getAttribute('data-rep-dir')); }); });
+        $$('[data-rep-pick]', box).forEach(function (btn) { btn.addEventListener('click', function () {
+          pathInput.value = btn.getAttribute('data-rep-pick') || '';
+          box.classList.add('hidden');
+          setResult('已选择发现文件，请点击「测试连接」。', '');
+        }); });
+      }).catch(function (err) { setResult(err.message, 'error'); });
+    };
+    $('#rep-browse-open').addEventListener('click', function () { browseDir(pathInput.value.trim()); });
+    $('#rep-test').addEventListener('click', function () {
+      var btn = $('#rep-test');
+      btn.disabled = true; btn.textContent = '测试中…';
+      setResult('正在读取发现文件并测试连接…', '');
+      api.post('/api/repertorium/test', { runtime_path: pathInput.value.trim() }).then(function (data) {
+        var r = data.result || {};
+        setResult('连接成功：' + (r.app_id || 'Repertorium') + ' ' + (r.version || '') + ' · API ' + (r.api_version || '') + ' · 资料 ' + (r.documents_total || 0) + ' 份' + (r.reading_spec ? ' · 阅读规范 ' + r.reading_spec : ''), 'ok');
+      }).catch(function (err) { setResult('连接失败：' + err.message, 'error'); }).then(function () { btn.disabled = false; btn.textContent = '测试连接'; });
+    });
+    $('#rep-enable').addEventListener('click', function () {
+      var btn = $('#rep-enable');
+      btn.disabled = true; btn.textContent = '正在连接…';
+      setResult('正在测试并保存启用状态…', '');
+      api.put('/api/repertorium/config', { enabled: true, runtime_path: pathInput.value.trim() }).then(function (data) {
+        repApplyConfig(data);
+        close();
+        toast('资料阅读已启用', 'ok');
+        if (rep.enabled) repEnter();
+      }).catch(function (err) { setResult('未启用：' + err.message, 'error'); }).then(function () { btn.disabled = false; btn.textContent = '保存并启用'; });
+    });
+    $('#rep-disable').addEventListener('click', function () {
+      api.put('/api/repertorium/config', { enabled: false, runtime_path: pathInput.value.trim() }).then(function (data) {
+        repApplyConfig(data);
+        close();
+        toast('资料阅读已禁用，阅读现场已保留', 'ok');
+      }).catch(function (err) { setResult(err.message, 'error'); });
+    });
+    pathInput.focus();
+    pathInput.select();
+  }
+
+  function repToggle() {
+    var rep = repState();
+    if (rep.active) repExit();
+    else repEnter();
+  }
+
+  function repApplyReaderPrefs() {
+    var rep = repState();
+    var r = repReader();
+    var ws = $('#reader-workspace');
+    if (!ws) return;
+    ws.classList.toggle('sidebar-closed', !r.sidebar_open);
+    ws.classList.toggle('reader-focus', !!r.focus);
+    var font = $('#reader-font-size');
+    if (font) font.value = String(r.font_size || 16);
+    var article = $('#reader-article');
+    if (article) article.style.fontSize = (r.font_size || 16) + 'px';
+    var fb = $('#reader-focus-btn');
+    if (fb) fb.classList.toggle('active', !!r.focus);
+    var sb = $('#reader-sidebar');
+    if (sb) sb.classList.toggle('hidden', !r.sidebar_open);
+    repShowSide(r.sidebar_tab || 'library', true);
+  }
+
+  function repEnter() {
+    var rep = repState();
+    if (rep.active) return;
+    if (!rep.enabled) { repOpenSettings(); return; }
+    var welcome = $('#welcome'), editor = $('#editor-area'), doc = $('#doc-preview'), ws = $('#reader-workspace');
+    if (!ws) return;
+    state.readerReturn = {
+      welcomeHidden: welcome ? welcome.classList.contains('hidden') : true,
+      editorHidden: editor ? editor.classList.contains('hidden') : true,
+      docHidden: doc ? doc.classList.contains('hidden') : true,
+      editorVisible: state.editorVisible, previewPath: state.previewPath
+    };
+    rep.active = true;
+    var r = repReader();
+    r.active = true;
+    document.body.classList.add('reader-mode');
+    if (welcome) welcome.classList.add('hidden');
+    if (editor) editor.classList.add('hidden');
+    if (doc) doc.classList.add('hidden');
+    ws.classList.remove('hidden');
+    repApplyReaderPrefs();
+    repUpdateBadge();
+    var restoreView = r.view;
+    repLoadLibrary(true);
+    if (r.document_id) {
+      repOpenDocument(r.document_id, r.version_id || '', r.anchor || '', { restore: true, keepSearch: restoreView === 'search' });
+    } else {
+      repShowEmpty();
+    }
+    if (restoreView === 'search' && r.search.query) repOpenSearch(false);
+    repSaveReaderSoon();
+  }
+
+  function repExit() {
+    var rep = repState();
+    if (!rep.active) return;
+    if (document.fullscreenElement && document.fullscreenElement.id === 'reader-workspace' && document.exitFullscreen) {
+      try { document.exitFullscreen(); } catch (err) { /* ignore */ }
+    }
+    var ws = $('#reader-workspace');
+    if (ws) ws.classList.add('hidden');
+    var snap = state.readerReturn || {};
+    var welcome = $('#welcome'), editor = $('#editor-area'), doc = $('#doc-preview');
+    if (welcome) welcome.classList.toggle('hidden', snap.welcomeHidden !== false && !!state.active);
+    if (editor) editor.classList.toggle('hidden', snap.editorHidden !== false && !!state.active);
+    if (doc) doc.classList.toggle('hidden', snap.docHidden !== false);
+    if (typeof snap.editorVisible === 'boolean') state.editorVisible = snap.editorVisible;
+    if (typeof snap.previewPath === 'string') state.previewPath = snap.previewPath;
+    if (state.active && state.editorVisible) {
+      if (welcome) welcome.classList.add('hidden');
+      if (editor) editor.classList.remove('hidden');
+      if (state.cm) setTimeout(function () { state.cm.focus(); }, 0);
+    }
+    rep.active = false;
+    document.body.classList.remove('reader-mode');
+    repReader().active = false;
+    repSaveReaderSoon();
+  }
+
+  function repShowEmpty() {
+    var rep = repState();
+    var empty = $('#reader-empty'), article = $('#reader-article'), search = $('#reader-search-panel'), warning = $('#reader-warning');
+    if (empty) empty.classList.remove('hidden');
+    if (article) article.classList.add('hidden');
+    if (search) search.classList.add('hidden');
+    if (warning) warning.classList.add('hidden');
+  }
+
+  function repShowSide(tab, quiet) {
+    var r = repReader();
+    r.sidebar_tab = tab === 'outline' ? 'outline' : 'library';
+    ['#reader-tab-library', '#reader-tab-outline'].forEach(function (id, i) {
+      var el = $(id); if (el) el.classList.toggle('active', (i === 0) === (r.sidebar_tab === 'library'));
+    });
+    var lp = $('#reader-library-pane'), op = $('#reader-outline-pane');
+    if (lp) lp.classList.toggle('hidden', r.sidebar_tab !== 'library');
+    if (op) op.classList.toggle('hidden', r.sidebar_tab !== 'outline');
+    if (!quiet) repSaveReaderSoon();
+  }
+
+  function repOpenSidebar() {
+    var r = repReader();
+    r.sidebar_open = true;
+    repApplyReaderPrefs();
+    repSaveReaderSoon();
+  }
+
+  function repToggleSidebar() {
+    var r = repReader();
+    r.sidebar_open = !r.sidebar_open;
+    repApplyReaderPrefs();
+    repSaveReaderSoon();
+  }
+
+  function repToggleFocus() {
+    var r = repReader();
+    r.focus = !r.focus;
+    repApplyReaderPrefs();
+    repSaveReaderSoon();
+  }
+
+  function repToggleFullscreen() {
+    var ws = $('#reader-workspace');
+    if (!ws) return;
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      return;
+    }
+    if (ws.requestFullscreen) ws.requestFullscreen().catch(function () { toast('无法进入全屏，请使用 F11', 'error'); });
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+  }
+
+  function repLoadLibrary(reset) {
+    var rep = repState();
+    if (!rep.enabled) return Promise.resolve();
+    if (rep.libraryLoading) return rep.libraryLoading;
+    var lib = rep.lib;
+    if (!reset && !lib.hasMore && lib.loaded) return Promise.resolve();
+    var cursor = reset ? '' : (lib.cursor || '');
+    var q = 'limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+    var task = api.get('/api/repertorium/documents?' + q).then(function (data) {
+      var items = Array.isArray(data.items) ? data.items : [];
+      lib.items = reset ? items : lib.items.concat(items);
+      lib.cursor = data.next_cursor || null;
+      lib.hasMore = !!data.has_more;
+      lib.loaded = true;
+      rep.status = Object.assign({}, rep.status || {}, { connected: true, documents_total: Number(data.total) || lib.items.length });
+      repUpdateBadge();
+      repRenderLibrary();
+      var emptyText = $('#reader-empty p');
+      if (emptyText) emptyText.textContent = lib.items.length ? '从左侧资料库打开一份资料，或按 Alt+Q 按文件名分组搜索。' : '资料库目前为空。请先在 Repertorium 分析台导入资料，或到接入设置检查连接。';
+    }).catch(function (err) {
+      lib.loaded = true;
+      var list = $('#reader-library-list');
+      if (list) list.innerHTML = '<div class="reader-error">' + esc(err.message || '资料服务未连接') + '</div>';
+      rep.status = Object.assign({}, rep.status || {}, { connected: false });
+      repUpdateBadge();
+      var badge = $('#reader-conn-badge');
+      if (badge) { badge.textContent = '未连接'; badge.className = 'reader-badge warn'; }
+      var empty = $('#reader-empty');
+      if (empty && !rep.active) return;
+      if (empty && (!rep.current || !rep.currentDoc)) {
+        var p = empty.querySelector('p');
+        if (p) p.textContent = '资料服务未连接：' + (err.message || '请启动 Repertorium 后重试');
+      }
+    }).then(function () { rep.libraryLoading = null; });
+    rep.libraryLoading = task;
+    return task;
+  }
+
+  function repRenderLibrary() {
+    var rep = repState();
+    var list = $('#reader-library-list');
+    if (!list) return;
+    var filter = String(rep.lib.filter || '').trim().toLowerCase();
+    var items = rep.lib.items.filter(function (item) {
+      if (!filter) return true;
+      return [item.source_name, item.title, item.format, item.status, item.document_id].join(' ').toLowerCase().indexOf(filter) >= 0;
+    });
+    var currentId = rep.current && rep.current.document_id;
+    list.innerHTML = items.length ? items.map(function (item) {
+      return '<button class="reader-lib-row' + (item.document_id === currentId ? ' active' : '') + '" data-rep-doc="' + esc(item.document_id) + '" data-rep-version="' + esc(item.version_id || '') + '">' +
+        '<span class="reader-lib-file">' + esc(item.source_name || item.title || item.document_id) + '</span>' +
+        (item.title && item.title !== item.source_name ? '<span class="reader-lib-title">' + esc(item.title) + '</span>' : '') +
+        '<span class="reader-lib-meta"><span class="reader-mini-badge">' + esc(String(item.format || '').toUpperCase()) + '</span>' +
+        '<span class="reader-mini-badge' + (item.status === 'partial' ? ' partial' : '') + '">' + (item.status === 'partial' ? '部分可用' : '完整') + '</span>' +
+        (Number(item.warnings_count) ? '<span>' + Number(item.warnings_count) + ' 警告</span>' : '') + '</span></button>';
+    }).join('') : '<div class="reader-empty-list">' + (rep.lib.loaded ? '没有匹配的资料' : '正在读取资料库…') + '</div>';
+    var more = $('#reader-library-more');
+    if (more) more.classList.toggle('hidden', !rep.lib.hasMore);
+  }
+
+  function repShowMarkdownError(message) {
+    var article = $('#reader-article'), warning = $('#reader-warning');
+    if (warning) warning.classList.add('hidden');
+    if (article) {
+      article.classList.remove('hidden');
+      article.innerHTML = '<div class="reader-empty"><h2>暂时无法打开资料</h2><p>' + esc(message || '资料不存在或已移除') + '</p></div>';
+    }
+  }
+
+  function repOpenDocument(docId, versionId, anchor, opts) {
+    opts = opts || {};
+    var rep = repState();
+    if (!docId) return;
+    var seq = ++rep.docSeq;
+    var base = '/api/repertorium/documents/' + encodeURIComponent(docId);
+    var vq = versionId ? '?version=' + encodeURIComponent(versionId) : '';
+    repShowEmpty();
+    var article = $('#reader-article');
+    if (article) { article.classList.remove('hidden'); article.innerHTML = '<div class="reader-loading">正在读取资料…</div>'; }
+    var empty = $('#reader-empty'); if (empty) empty.classList.add('hidden');
+    Promise.all([api.get(base), api.get(base + '/content' + vq), api.get(base + '/outline' + vq), api.get(base + '/markdown' + vq)]).then(function (all) {
+      if (seq !== rep.docSeq || !rep.active) return;
+      var detail = all[0], content = all[1], outline = all[2], md = all[3];
+      var doc = {
+        document_id: content.document_id || docId, version_id: content.version_id || versionId || detail.version_id || '',
+        title: content.title || detail.title || docId, filename: detail.source_name || '', format: content.format || detail.format || '',
+        status: content.status || 'ready', warnings: Array.isArray(content.warnings) ? content.warnings : []
+      };
+      rep.current = doc;
+      rep.currentDoc = { outline: outline.items || [], content: content, detail: detail, markdown: md.markdown || '' };
+      var r = repReader();
+      r.document_id = doc.document_id; r.version_id = doc.version_id; r.anchor = anchor || ''; r.view = 'doc';
+      if (!opts.keepSearch) r.view = 'doc';
+      repSaveReaderSoon();
+      var searchPanel = $('#reader-search-panel'); if (searchPanel) searchPanel.classList.add('hidden');
+      if (opts.keepSearch) { r.view = 'search'; if (searchPanel) searchPanel.classList.remove('hidden'); }
+      if (article) article.classList.remove('hidden');
+      var titleEl = $('#reader-doc-title'); if (titleEl) titleEl.textContent = doc.title;
+      var btn = $('#reader-search-btn'); if (btn) btn.classList.remove('active');
+      repRenderWarnings(doc, content);
+      repRenderOutline(rep.currentDoc.outline);
+      repRenderMarkdown(md.markdown || '', doc, doc.version_id);
+      repRenderLibrary();
+      if (opts.hit && opts.hit.locator && opts.hit.locator.kind === 'table_row') repShowTableLocator(opts.hit.locator, doc.version_id);
+      else repRemoveTableLocator();
+      requestAnimationFrame(function () {
+        if (seq !== rep.docSeq) return;
+        if (opts.hit && opts.hit.locator) {
+          var loc = opts.hit.locator;
+          repJumpToAnchor(loc.anchor || loc.block_id || '');
+          if (loc.kind === 'table_row') {
+            var box = $('#reader-table-locator'); if (box) repScrollElementIntoView(box);
+          }
+        } else if (anchor) repJumpToAnchor(anchor);
+        else if (opts.restore) {
+          var main = $('#reader-main');
+          if (main) main.scrollTop = Math.max(0, Math.min(1, Number(r.scroll_ratio) || 0)) * Math.max(0, main.scrollHeight - main.clientHeight);
+        } else { var main2 = $('#reader-main'); if (main2) main2.scrollTop = 0; }
+        repUpdateOutlineActive();
+      });
+    }).catch(function (err) {
+      if (seq !== rep.docSeq) return;
+      rep.current = null; rep.currentDoc = null;
+      repShowMarkdownError(err.message || '资料不存在或已移除');
+      var titleEl = $('#reader-doc-title'); if (titleEl) titleEl.textContent = '资料不可用';
+      var w = $('#reader-outline'); if (w) w.innerHTML = '<div class="reader-error">没有可显示的目录</div>';
+    });
+  }
+
+  function repRenderWarnings(doc, content) {
+    var id = doc.document_id || '', ver = doc.version_id || '';
+    $('#reader-library-list');
+    var el = $('#reader-warning');
+    if (!el) return;
+    var warnings = Array.isArray(content.warnings) ? content.warnings : [];
+    var partial = content.status === 'partial' || doc.status === 'partial';
+    if (!partial && !warnings.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.classList.remove('hidden');
+    el.innerHTML = '<strong>' + (partial ? '部分可用' : '资料提示') + '</strong>正文可能缺少部分内容或转换不完整。' +
+      (warnings.length ? '<details><summary>查看 ' + warnings.length + ' 条警告</summary><ul>' + warnings.map(function (w) {
+        return '<li>' + esc((w && (w.message || w.code)) || String(w || '')) + '</li>';
+      }).join('') + '</ul></details>' : '');
+  }
+
+  function repRenderOutline(items) {
+    var el = $('#reader-outline');
+    if (!el) return;
+    var build = function (nodes) {
+      if (!nodes || !nodes.length) return '';
+      return '<ul>' + nodes.map(function (node) {
+        return '<li><button class="reader-outline-btn" data-rep-anchor="' + esc(node.anchor || node.block_id || '') + '" title="' + esc(node.title || '') + '">' + esc(node.title || '未命名标题') + '</button>' + build(node.children || []) + '</li>';
+      }).join('') + '</ul>';
+    };
+    el.innerHTML = items && items.length ? build(items) : '<div class="reader-empty-list">这份资料没有可用的标题目录</div>';
+  }
+
+  function repFindAnchor(id) {
+    if (!id) return null;
+    var article = $('#reader-article');
+    if (!article) return null;
+    var ids = article.querySelectorAll('[id]');
+    for (var i = 0; i < ids.length; i++) if (ids[i].getAttribute('id') === id) return ids[i];
+    return null;
+  }
+
+  function repScrollElementIntoView(el) {
+    var main = $('#reader-main');
+    if (!main || !el) return;
+    var mr = main.getBoundingClientRect(), er = el.getBoundingClientRect();
+    main.scrollTop += er.top - mr.top - 14;
+  }
+
+  function repJumpToAnchor(anchor) {
+    if (!anchor) return;
+    var id = String(anchor);
+    try { id = decodeURIComponent(id); } catch (err) { /* keep */ }
+    var el = repFindAnchor(id);
+    if (!el) return;
+    repScrollElementIntoView(el);
+    var r = repReader(); r.anchor = id; repSaveReaderSoon();
+    repUpdateOutlineActive();
+  }
+
+  function repUpdateOutlineActive() {
+    var main = $('#reader-main'), article = $('#reader-article');
+    if (!main || !article || main.classList.contains('hidden')) return;
+    var top = main.getBoundingClientRect().top + 80;
+    var best = '';
+    var buttons = $$('#reader-outline [data-rep-anchor]');
+    for (var i = 0; i < buttons.length; i++) {
+      var id = buttons[i].getAttribute('data-rep-anchor');
+      var el = repFindAnchor(id);
+      if (el && el.getBoundingClientRect().top <= top) best = id;
+    }
+    buttons.forEach(function (btn) { btn.classList.toggle('active', btn.getAttribute('data-rep-anchor') === best); });
+    if (best) { var r = repReader(); if (r.anchor !== best) { r.anchor = best; repSaveReaderSoon(); } }
+  }
+
+  function repScrollElementIntoView(el) {
+    var main = $('#reader-main');
+    if (!main || !el) return;
+    var mr = main.getBoundingClientRect(), er = el.getBoundingClientRect();
+    main.scrollTop += er.top - mr.top - 14;
+  }
+
+  function repOpenRepUrl(url) {
+    var m = /^repertorium:\/\/document\/([^/?#]+)(?:\?([^#]*))?/.exec(String(url || ''));
+    if (!m) return;
+    var doc = m[1], version = '', anchor = '';
+    try {
+      var params = new URLSearchParams(m[2] || '');
+      version = params.get('version') || '';
+      anchor = params.get('anchor') || '';
+    } catch (err) { /* ignore */ }
+    repOpenDocument(doc, version, anchor, {});
+  }
+
+  function repHighlight(text, terms) {
+    var raw = String(text || '');
+    var list = (terms || []).filter(Boolean).map(function (t) { return String(t); }).sort(function (a, b) { return b.length - a.length; });
+    if (!list.length) return esc(raw);
+    var rx;
+    try { rx = new RegExp('(' + list.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'gi'); }
+    catch (err) { return esc(raw); }
+    var out = '', last = 0;
+    raw.replace(rx, function (match, _group, offset) {
+      out += esc(raw.slice(last, offset)) + '<mark>' + esc(match) + '</mark>';
+      last = offset + match.length;
+      return match;
+    });
+    return out + esc(raw.slice(last));
+  }
+
+  function repRenderMarkdown(source, doc, versionId) {
+    var article = $('#reader-article');
+    if (!article) return;
+    var text = String(source || '');
+    text = text.replace(/\]\(repertorium:\/\/(document\/[^)\s]+)\)/g, '](https://repertorium.invalid/$1)');
+    text = text.replace(/href=(["'])repertorium:\/\//g, 'href=$1https://repertorium.invalid/');
+    var html = window.marked ? marked.parse(text, { gfm: true, breaks: false, mangle: false, headerIds: false }) : '<pre>' + esc(text) + '</pre>';
+    var clean = window.DOMPurify ? DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, ADD_ATTR: ['id'] }) : esc(text);
+    article.innerHTML = clean;
+    $$('img', article).forEach(function (img) {
+      var src = img.getAttribute('src') || '';
+      var m = /\/api\/v1\/assets\/(ast_[0-9a-f]{24})/.exec(src);
+      if (m) {
+        img.setAttribute('src', '/api/repertorium/assets/' + m[1] + '?t=' + encodeURIComponent(state.token));
+        img.addEventListener('error', function () {
+          img.classList.add('reader-img-error');
+          img.setAttribute('alt', (img.getAttribute('alt') || '图片') + '（加载失败）');
+          img.setAttribute('title', '图片加载失败，可能已移除或资料服务不可用');
+        });
+      } else if (/^https?:\/\//i.test(src)) {
+        img.removeAttribute('src');
+        img.setAttribute('alt', (img.getAttribute('alt') || '图片') + '（远程图片不预取）');
+      }
+    });
+    $$('table', article).forEach(function (table) {
+      if (table.parentNode && table.parentNode.classList && table.parentNode.classList.contains('reader-table-wrap')) return;
+      var wrap = document.createElement('div'); wrap.className = 'reader-table-wrap';
+      table.parentNode.insertBefore(wrap, table); wrap.appendChild(table);
+    });
+    $$('a', article).forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      if (href.indexOf('https://repertorium.invalid/document/') === 0) {
+        var original = 'repertorium://document/' + href.slice('https://repertorium.invalid/document/'.length);
+        a.setAttribute('data-rep-url', original);
+        a.setAttribute('href', '#');
+        a.classList.add('reader-rep-link');
+      } else if (href.indexOf('repertorium://') === 0) {
+        a.setAttribute('data-rep-url', href);
+        a.setAttribute('href', '#');
+        a.classList.add('reader-rep-link');
+      } else if (href.charAt(0) === '#') {
+        a.classList.add('reader-anchor-link');
+      } else if (/^https?:\/\//i.test(href)) {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+      } else {
+        a.removeAttribute('href');
+        a.classList.add('reader-unresolved');
+        a.setAttribute('title', '未解析的本地链接或附件：' + href);
+      }
+    });
+    var r = repReader(); r.anchor = r.anchor || '';
+    var titleEl = $('#reader-doc-title'); if (titleEl) titleEl.textContent = doc.title || doc.filename || doc.document_id;
+  }
+
+  function repRemoveTableLocator() {
+    var old = $('#reader-table-locator'); if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  function repShowTableLocator(locator, versionId) {
+    repRemoveTableLocator();
+    if (!locator || !locator.table_id) return;
+    var start = Math.max(0, Number(locator.row_index) || 0);
+    start = Math.max(0, start - 20);
+    api.get('/api/repertorium/tables/' + encodeURIComponent(locator.table_id) + '/rows?start=' + start + '&limit=50').then(function (data) {
+      var article = $('#reader-article'); if (!article) return;
+      var cols = data.columns || [];
+      var box = document.createElement('div'); box.id = 'reader-table-locator'; box.className = 'reader-table-locator';
+      var head = '<tr><th>源行号</th>' + cols.map(function (c) { return '<th>' + esc(c.label || c.letter || '') + '</th>'; }).join('') + '</tr>';
+      var rows = (data.items || []).map(function (row) {
+        var cls = row.row_index === locator.row_index || row.original_row === locator.original_row ? ' class="hit"' : '';
+        return '<tr' + cls + '><td>' + esc(String(row.original_row == null ? row.row_index : row.original_row)) + '</td>' + (row.cells || []).map(function (cell) {
+          return '<td>' + esc(String(cell.display == null ? (cell.value == null ? '' : cell.value) : cell.display)) + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      box.innerHTML = '<h4>表格定位 · ' + esc(locator.table_name || locator.table_id) + ' · 第 ' + (Number(locator.row_index) + 1) + ' 行附近</h4><table><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>';
+      article.parentNode.insertBefore(box, article);
+      repScrollElementIntoView(box);
+    }).catch(function (err) {
+      var article = $('#reader-article'); if (!article) return;
+      var box = document.createElement('div'); box.id = 'reader-table-locator'; box.className = 'reader-table-locator';
+      box.textContent = '表格行定位失败：' + (err.message || '无法读取附近行');
+      article.parentNode.insertBefore(box, article);
+    });
+  }
+
+  function repOpenSearch(focus) {
+    var rep = repState();
+    var r = repReader(), s = r.search;
+    var panel = $('#reader-search-panel'), article = $('#reader-article'), warning = $('#reader-warning'), empty = $('#reader-empty');
+    if (!panel) return;
+    r.view = 'search';
+    if (article) article.classList.add('hidden');
+    if (warning) warning.classList.add('hidden');
+    if (empty) empty.classList.add('hidden');
+    panel.classList.remove('hidden');
+    var input = $('#reader-search-input'), fmt = $('#reader-search-format'), st = $('#reader-search-status');
+    if (input) input.value = s.query || '';
+    if (fmt) fmt.value = s.format || '';
+    if (st) st.value = s.status || '';
+    var btn = $('#reader-search-btn'); if (btn) btn.classList.add('active');
+    if (input && focus) { input.focus(); input.select(); }
+    if (s.query && !rep.search.ran) repRunSearch(false);
+    repSaveReaderSoon();
+  }
+
+  function repCloseSearch() {
+    var rep = repState();
+    var r = repReader();
+    var panel = $('#reader-search-panel');
+    if (panel) panel.classList.add('hidden');
+    var btn = $('#reader-search-btn'); if (btn) btn.classList.remove('active');
+    r.view = 'doc';
+    if (rep.currentDoc) {
+      var article = $('#reader-article'), warning = $('#reader-warning'), empty = $('#reader-empty');
+      if (article) article.classList.remove('hidden');
+      if (warning && r.document_id) repRenderWarnings(rep.current, rep.currentDoc.content);
+      if (empty) empty.classList.add('hidden');
+    } else repShowEmpty();
+    repSaveReaderSoon();
+  }
+
+  function repRunSearch(more) {
+    var rep = repState();
+    var r = repReader(), s = r.search;
+    var input = $('#reader-search-input'), fmt = $('#reader-search-format'), st = $('#reader-search-status');
+    var query = String((input ? input.value : s.query) || '').trim();
+    if (fmt) s.format = fmt.value || '';
+    if (st) s.status = st.value || '';
+    s.query = query;
+    if (input) input.value = query;
+    var summary = $('#reader-search-summary'), results = $('#reader-search-results'), moreBtn = $('#reader-search-more');
+    if (!query) {
+      rep.search = { groups: [], hasMore: false, cursor: null, total: 0, loading: false, ran: true };
+      if (results) results.innerHTML = '<div class="reader-empty"><p>输入关键词开始搜索资料；结果按文件名归集，文件内命中缩进显示。</p></div>';
+      if (summary) summary.textContent = '';
+      if (moreBtn) moreBtn.classList.add('hidden');
+      repSaveReaderSoon();
+      return;
+    }
+    var seq = ++rep.searchSeq;
+    var per = Math.max(1, Math.min(20, Number(s.per_document) || 5));
+    var params = 'q=' + encodeURIComponent(query) + '&group_by=document&per_document=' + per + '&limit=20';
+    if (s.format) params += '&format=' + encodeURIComponent(s.format);
+    if (s.status) params += '&status=' + encodeURIComponent(s.status);
+    if (more && rep.search.cursor) params += '&cursor=' + encodeURIComponent(rep.search.cursor);
+    if (!more) rep.search = { groups: [], hasMore: false, cursor: null, total: 0, loading: true, ran: true };
+    if (summary) summary.textContent = '正在搜索…';
+    api.get('/api/repertorium/search?' + params).then(function (data) {
+      if (seq !== rep.searchSeq) return;
+      var groups = Array.isArray(data.groups) ? data.groups : [];
+      rep.search.groups = more ? rep.search.groups.concat(groups) : groups;
+      rep.search.cursor = data.next_cursor || null;
+      rep.search.hasMore = !!data.has_more;
+      rep.search.total = Number(data.total) || rep.search.groups.length;
+      rep.search.loading = false;
+      if (!more) {
+        groups.forEach(function (g, i) {
+          var id = g.document_id;
+          if (!Object.prototype.hasOwnProperty.call(s.expanded, id)) s.expanded[id] = i === 0 || groups.length <= 2;
+        });
+      }
+      repRenderSearchResults();
+      repSaveReaderSoon();
+    }).catch(function (err) {
+      if (seq !== rep.searchSeq) return;
+      rep.search.loading = false;
+      if (results) results.innerHTML = '<div class="reader-empty"><h2>搜索失败</h2><p>' + esc(err.message || '资料服务未连接') + '</p></div>';
+      if (summary) summary.textContent = '';
+      repSaveReaderSoon();
+    });
+  }
+
+  function repRenderSearchResults() {
+    var rep = repState();
+    var r = repReader(), s = r.search;
+    var results = $('#reader-search-results'), summary = $('#reader-search-summary'), moreBtn = $('#reader-search-more');
+    if (!results) return;
+    var groups = rep.search.groups;
+    if (!groups.length) {
+      results.innerHTML = rep.search.loading ? '' : '<div class="reader-empty"><h2>没有找到匹配资料</h2><p>换一个关键词，或检查格式 / 状态筛选；已归档、已移除和失败的资料不会出现在结果中。</p></div>';
+      if (summary) summary.textContent = rep.search.ran && s.query ? '没有找到匹配“' + s.query + '”的已发布资料' : '';
+      if (moreBtn) moreBtn.classList.add('hidden');
+      return;
+    }
+    if (summary) summary.textContent = '搜索“' + s.query + '” · ' + (rep.search.total || groups.length) + ' 个文件分组' + (rep.search.hasMore ? ' · 还有更多文件' : '');
+    results.innerHTML = groups.map(function (g, gi) {
+      var id = g.document_id;
+      var expanded = !!s.expanded[id];
+      var heads = Array.isArray(g.matches) ? g.matches : [];
+      var branches = [], index = {};
+      heads.forEach(function (m, mi) {
+        var label = String(m.label || (m.locator && (m.locator.table_name || m.locator.kind)) || '命中');
+        if (!index[label]) { index[label] = { label: label, items: [] }; branches.push(index[label]); }
+        index[label].items.push({ match: m, index: mi });
+      });
+      var count = Number(g.match_count) || heads.length;
+      var moreMatches = !!g.has_more_matches || Number(g.shown_match_count || heads.length) < count;
+      var moreText = Number(s.per_document) >= 20 ? '已达每文件 20 条，打开资料后可在文内查找' : '还有 ' + Math.max(0, count - Number(g.shown_match_count || heads.length)) + ' 处 · 显示更多';
+      var html = '<section class="reader-search-group" data-rep-group="' + esc(id) + '">' +
+        '<button class="reader-group-head" data-rep-group-head="' + esc(id) + '" aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
+        '<span class="reader-group-caret">' + (expanded ? '▾' : '▸') + '</span><span class="reader-group-copy">' +
+        '<span class="reader-group-file">' + esc(g.filename || g.title || id) + '</span>' +
+        '<span class="reader-group-title">' + esc(g.title || '') + (g.title !== g.filename ? '' : '') + '</span></span>' +
+        '<span class="reader-group-meta"><span class="reader-mini-badge">' + esc(String(g.format || '').toUpperCase()) + '</span>' +
+        '<span class="reader-mini-badge' + (g.status === 'partial' ? ' partial' : '') + '">' + (g.status === 'partial' ? '部分可用' : '完整') + '</span>' +
+        (Number(g.warnings_count) ? '<span class="reader-mini-badge partial">' + Number(g.warnings_count) + ' 警告</span>' : '') +
+        '<span class="reader-match-count">' + count + ' 处命中</span></span></button>';
+      if (expanded) {
+        html += '<div class="reader-group-hits">' + (branches.length ? branches.map(function (branch) {
+          return '<div class="reader-hit-branch"><div class="reader-hit-label">' + esc(branch.label) + '</div><ul class="reader-hit-list">' + branch.items.map(function (item) {
+            var m = item.match, loc = m.locator || {};
+            var active = s.current_document_id === id && (s.current_label === branch.label + '\u0001' + item.index);
+            return '<li><button class="reader-hit' + (active ? ' active' : '') + '" data-rep-hit="' + gi + ':' + item.index + '">' +
+              '<span class="reader-hit-kind">' + esc(String(m.kind || loc.kind || '命中')) + '</span>' +
+              repHighlight(m.snippet || '', m.matched_terms || []) + '</button></li>';
+          }).join('') + '</ul></div>';
+        }).join('') : '<div class="reader-empty-list">这份资料没有可展开的命中摘要</div>') +
+          (moreMatches ? '<button class="reader-more" data-rep-more-group="' + esc(id) + '"' + (Number(s.per_document) >= 20 ? ' disabled' : '') + '>' + moreText + '</button>' : '') + '</div>';
+      }
+      return html + '</section>';
+    }).join('');
+    if (moreBtn) moreBtn.classList.toggle('hidden', !rep.search.hasMore);
+  }
+
+  function repOpenHit(token) {
+    var parts = String(token || '').split(':');
+    var group = repState().search.groups[Number(parts[0])];
+    var match = group && group.matches ? group.matches[Number(parts[1])] : null;
+    if (!group || !match) return;
+    var r = repReader(), s = r.search;
+    s.current_document_id = group.document_id || '';
+    s.current_version_id = group.version_id || match.version_id || '';
+    s.current_label = String(match.label || (match.locator && (match.locator.table_name || match.locator.kind)) || '命中') + '\u0001' + parts[1];
+    repSaveReaderSoon();
+    var loc = match.locator || {};
+    repOpenDocument(s.current_document_id, s.current_version_id, loc.anchor || loc.block_id || '', { hit: match });
+    repRenderSearchResults();
+  }
+
   /* ---------- go ---------- */
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -11800,5 +12726,6 @@
     initProjectBadge();
     bindEvents();
     boot();
+    repInit();
   });
 })();

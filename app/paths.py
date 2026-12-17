@@ -11,8 +11,8 @@ import sys
 
 APP_NAME = "Tabularium"
 APP_SUBTITLE = "提数归档台"
-VERSION = "0.7.22"
-RELEASE = "2026.12.11.52"
+VERSION = "0.8.0"
+RELEASE = "2026.12.17.53"
 
 
 def _base_dir() -> str:
@@ -36,6 +36,7 @@ VSS_PRESETS_FILE = os.path.join(DATA_DIR, "vss-presets.json")
 FAVORITES_FILE = os.path.join(DATA_DIR, "favorites.json")
 DBLINK_FILE = os.path.join(DATA_DIR, "dblink.md")
 SQL_SNIPPETS_FILE = os.path.join(DATA_DIR, "sql-snippets.json")
+REPERTORIUM_FILE = os.path.join(DATA_DIR, "repertorium.json")
 
 
 def web_dir() -> str:

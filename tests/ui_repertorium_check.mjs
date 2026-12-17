@@ -1,0 +1,74 @@
+// Integration smoke for the optional Repertorium reading mode.
+// Requires: Tabularium dev server + isolated Repertorium with fixtures + headless Chrome CDP 9223.
+import fs from 'node:fs';
+const CDP = process.env.CDP_URL || 'http://127.0.0.1:9223';
+const runtime = JSON.parse(fs.readFileSync('data/runtime.json', 'utf8'));
+const repRuntime = JSON.parse(fs.readFileSync('data/repertorium-integration/runtime.json', 'utf8'));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const targets = await (await fetch(CDP + '/json/list')).json();
+const page = targets.find((t) => t.type === 'page');
+if (!page) throw new Error('no CDP page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.addEventListener('open', res, { once: true }); ws.addEventListener('error', rej, { once: true }); });
+let seq = 0; const pending = new Map();
+ws.addEventListener('message', (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } });
+const send = (method, params = {}) => new Promise((resolve) => { const id = ++seq; pending.set(id, resolve); ws.send(JSON.stringify({ id, method, params })); });
+const evaluate = async (expr) => {
+  const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, userGesture: true });
+  if (r.result && r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.text + ' :: ' + expr);
+  return r.result.result.value;
+};
+const key = (opts) => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ bubbles: true, cancelable: true }, ${JSON.stringify(opts)})))`);
+await send('Page.navigate', { url: `http://127.0.0.1:${runtime.port}/?t=${runtime.token}` });
+await sleep(1600);
+for (let i = 0; i < 60; i++) { if (await evaluate("!!document.querySelector('#workspace-name')")) break; await sleep(250); }
+await sleep(700);
+console.log('reader button visible:', await evaluate("!!document.querySelector('#reader-btn') && !document.querySelector('#reader-btn').classList.contains('hidden')"));
+console.log('rep token leaked in DOM:', await evaluate(`document.documentElement.outerHTML.indexOf(${JSON.stringify(repRuntime.token)}) >= 0`));
+const activeBefore = await evaluate("(document.querySelector('#tabs .tab.active')||{getAttribute:function(){return ''}}).getAttribute('data-path')");
+await evaluate("document.querySelector('#reader-btn').click()");
+await sleep(1000);
+console.log('reader visible:', await evaluate("!document.querySelector('#reader-workspace').classList.contains('hidden')"));
+console.log('library rows:', await evaluate("document.querySelectorAll('#reader-library-list [data-rep-doc]').length"));
+console.log('sidebar visible:', await evaluate("!document.querySelector('#reader-sidebar').classList.contains('hidden')"));
+await evaluate(`(function(){var rows=document.querySelectorAll('#reader-library-list [data-rep-doc]');for(var i=0;i<rows.length;i++){if(rows[i].textContent.indexOf('ui_guide.docx')>=0){rows[i].click();return;}}})()`);
+await sleep(1500);
+console.log('doc title:', await evaluate("document.querySelector('#reader-doc-title').textContent"));
+console.log('article hidden:', await evaluate("document.querySelector('#reader-article').classList.contains('hidden')"));
+console.log('warning visible:', await evaluate("!document.querySelector('#reader-warning').classList.contains('hidden')"));
+console.log('outline buttons:', await evaluate("document.querySelectorAll('#reader-outline [data-rep-anchor]').length"));
+console.log('anchors:', await evaluate("document.querySelectorAll('#reader-article [id]').length"));
+console.log('tables wrapped:', await evaluate("document.querySelectorAll('#reader-article .reader-table-wrap').length"));
+console.log('images proxied:', await evaluate("JSON.stringify([].map.call(document.querySelectorAll('#reader-article img'),function(i){return i.getAttribute('src');}))"));
+console.log('external links safe:', await evaluate("JSON.stringify([].map.call(document.querySelectorAll('#reader-article a[target=_blank]'),function(a){return a.getAttribute('rel');}))"));
+
+await key({ key: 'q', altKey: true });
+await sleep(500);
+console.log('search opened by Alt+Q:', await evaluate("!document.querySelector('#reader-search-panel').classList.contains('hidden') && document.activeElement.id === 'reader-search-input'"));
+await evaluate(`(function(){var i=document.querySelector('#reader-search-input');i.value='金额';i.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+await sleep(900);
+console.log('search groups:', await evaluate("document.querySelectorAll('.reader-search-group').length"));
+console.log('first group header:', await evaluate("(document.querySelector('.reader-group-file')||{}).textContent + ' / ' + (document.querySelector('.reader-match-count')||{}).textContent"));
+console.log('nested hit lists:', await evaluate("document.querySelectorAll('.reader-search-group .reader-hit-list').length"));
+console.log('hit snippets:', await evaluate("document.querySelectorAll('.reader-hit').length"));
+console.log('first snippet marks:', await evaluate("document.querySelectorAll('.reader-hit mark').length"));
+await evaluate("document.querySelector('.reader-hit').click()");
+await sleep(2600);
+console.log('after hit: search hidden=', await evaluate("document.querySelector('#reader-search-panel').classList.contains('hidden')"), 'table locator=', await evaluate("!!document.querySelector('#reader-table-locator')"), 'title=', await evaluate("document.querySelector('#reader-doc-title').textContent"));
+const shot = await send('Page.captureScreenshot', { format: 'png' });
+fs.writeFileSync('data/repertorium-reader.png', Buffer.from(shot.result.data, 'base64'));
+
+await key({ key: 'r', altKey: true });
+await sleep(500);
+console.log('returned to editor:', await evaluate("document.querySelector('#reader-workspace').classList.contains('hidden') && !document.querySelector('#editor-area').classList.contains('hidden')"));
+console.log('editor tab restored:', await evaluate("(document.querySelector('#tabs .tab.active')||{getAttribute:function(){return ''}}).getAttribute('data-path')"), 'before=', activeBefore);
+await key({ key: 'r', altKey: true });
+await sleep(700);
+console.log('re-entered reader:', await evaluate("!document.querySelector('#reader-workspace').classList.contains('hidden')"));
+console.log('reader title restored:', await evaluate("document.querySelector('#reader-doc-title').textContent"));
+await evaluate("document.querySelector('#reader-settings-btn').click()");
+await sleep(450);
+console.log('settings title:', await evaluate("(document.querySelector('.rep-settings-modal .modal-title')||{}).textContent"));
+console.log('settings has no token:', await evaluate("document.querySelector('#modal-root').innerHTML.indexOf(" + JSON.stringify(repRuntime.token) + ") < 0"));
+await evaluate("document.querySelector('#rep-set-cancel').click()");
+ws.close();

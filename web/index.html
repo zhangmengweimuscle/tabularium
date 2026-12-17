@@ -72,6 +72,9 @@
       <button id="weekly-btn" class="icon-btn" title="本周（编辑留痕与汇总）" aria-label="本周">
         <svg class="icon"><use href="#i-week"></use></svg>
       </button>
+      <button id="reader-btn" class="icon-btn hidden" title="资料阅读 / 返回脚本 (Alt+R)" aria-label="资料阅读">
+        <svg class="icon"><use href="#i-book"></use></svg>
+      </button>
       <button id="guide-btn" class="icon-btn" title="欢迎 / 使用指南" aria-label="欢迎与使用指南">
         <svg class="icon"><use href="#i-book"></use></svg>
       </button>
@@ -419,6 +422,59 @@
           </div>
         </div>
         <div id="doc-preview-body" class="doc-preview-body"></div>
+      </section>
+
+      <section id="reader-workspace" class="reader-workspace hidden" aria-label="资料阅读">
+        <header class="reader-toolbar">
+          <button id="reader-back" class="reader-tool-btn primary" title="返回脚本 (Alt+R)">← 返回脚本</button>
+          <button id="reader-library-btn" class="reader-tool-btn">资料库</button>
+          <button id="reader-outline-btn" class="reader-tool-btn">目录</button>
+          <div class="reader-title-box"><span id="reader-doc-title">资料阅读</span><span id="reader-conn-badge" class="reader-badge">未连接</span></div>
+          <span class="reader-tool-spacer"></span>
+          <button id="reader-search-btn" class="reader-tool-btn" title="搜索资料 (Alt+Q)">搜索</button>
+          <select id="reader-font-size" class="reader-select" title="正文字号"><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="22">22</option></select>
+          <button id="reader-focus-btn" class="reader-tool-btn" title="专注阅读">专注</button>
+          <button id="reader-fullscreen-btn" class="reader-tool-btn" title="全屏阅读">全屏</button>
+          <button id="reader-settings-btn" class="reader-tool-btn" title="资料阅读接入设置">接入设置</button>
+        </header>
+        <div class="reader-body">
+          <aside id="reader-sidebar" class="reader-sidebar">
+            <div class="reader-side-tabs">
+              <button id="reader-tab-library" class="reader-side-tab active">资料库</button>
+              <button id="reader-tab-outline" class="reader-side-tab">当前目录</button>
+            </div>
+            <div id="reader-library-pane" class="reader-side-pane">
+              <div class="reader-library-filter"><input id="reader-filter" class="reader-input" placeholder="筛选文件名、标题、格式…" autocomplete="off"></div>
+              <div id="reader-library-list" class="reader-library-list"></div>
+              <button id="reader-library-more" class="reader-more hidden">加载更多资料</button>
+            </div>
+            <div id="reader-outline-pane" class="reader-side-pane hidden">
+              <div id="reader-outline" class="reader-outline"></div>
+            </div>
+          </aside>
+          <div id="reader-main" class="reader-main">
+            <div id="reader-warning" class="reader-warning hidden"></div>
+            <div id="reader-empty" class="reader-empty">
+              <div class="reader-empty-mark">▤</div><h2>资料阅读</h2>
+              <p>从左侧资料库打开一份资料，或按 Alt+Q 按文件名分组搜索。</p>
+              <button id="reader-empty-search" class="reader-tool-btn primary">搜索资料</button>
+              <button id="reader-empty-settings" class="reader-tool-btn">接入设置</button>
+            </div>
+            <div id="reader-search-panel" class="reader-search-panel hidden">
+              <div class="reader-search-row">
+                <input id="reader-search-input" class="reader-search-input" placeholder="搜索资料内容… 支持空格 AND 和引号短语" autocomplete="off" spellcheck="false">
+                <select id="reader-search-format" class="reader-select"><option value="">全部格式</option><option value="docx">DOCX</option><option value="xlsx">XLSX</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">TXT</option></select>
+                <select id="reader-search-status" class="reader-select"><option value="">全部状态</option><option value="ready">完整</option><option value="partial">部分可用</option></select>
+                <button id="reader-search-run" class="reader-tool-btn primary">搜索</button>
+                <button id="reader-search-close" class="reader-tool-btn">关闭</button>
+              </div>
+              <div id="reader-search-summary" class="reader-search-summary"></div>
+              <div id="reader-search-results" class="reader-search-results"></div>
+              <button id="reader-search-more" class="reader-more hidden">加载更多文件</button>
+            </div>
+            <article id="reader-article" class="markdown-body reader-article hidden"></article>
+          </div>
+        </div>
       </section>
     </main>
   </div>

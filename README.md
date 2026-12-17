@@ -51,6 +51,7 @@ Tabularium 是一个面向 Windows 的离线数据提取脚本编辑器：用 Ma
 - 收藏夹：搜索、标签、方向键选择；用系统默认 Chrome 配置打开，复用现有登录态
 - DBLINK 速查：`data/dblink.md` 手工维护，F1 按 Markdown 渲染；`Alt+D` 快速插入 `@dblink`
 - SQL 模板本地编辑：`data/sql-snippets.json`
+- 可选资料阅读（Repertorium）：按文件名归集的缩进搜索、固定资料库/目录、规范 Markdown 阅读、资料内跳转与本地阅读现场；默认关闭，不启动外部程序
 - Markdown / Mermaid 语法速查 `F1`
 
 ## 截图
@@ -97,6 +98,17 @@ Tabularium 是一个面向 Windows 的离线数据提取脚本编辑器：用 Ma
 
 > 目标环境：Windows 10/11 x64，Chrome 90+。应用会以 Chrome 独立窗口运行，只监听 `127.0.0.1`。
 
+### 可选接入 Repertorium 资料阅读
+
+Repertorium 是与 Tabularium 配套的可选本机分析台，不是启动依赖。没有启用时，Tabularium 的原编辑、搜索、任务和周报完全照常，也不会向它发请求。
+
+1. 先启动 Repertorium（它会写出 `repertorium-data/runtime.json`）。
+2. 在 Tabularium 按 `Ctrl+Shift+P` → **资料阅读：接入设置（Repertorium）**。
+3. 选择或填入 `runtime.json` 的路径，点「测试连接」，看到 Repertorium 版本、API 版本和资料数。
+4. 点「保存并启用」。之后按 `Alt+R` 进入资料阅读；`Alt+Q` 搜索资料，`Alt+O` 展开/收起阅读目录。
+
+只保存发现文件路径，不保存 Repertorium 令牌；令牌每次连接从 `runtime.json` 重读。所有接口和图片都由 Tabularium 的 Python 后端通过 `/api/repertorium/...` 代理。阅读状态和接入配置保存在 `data/repertorium.json`，升级时保留 `data/` 即可。
+
 ### 从源码运行
 
 ```powershell
@@ -129,6 +141,9 @@ powershell -ExecutionPolicy Bypass -File tools\build_exe.ps1
 | 双文件分屏 | `Ctrl+\` |
 | 收藏夹 | `Alt+B` |
 | 插入 DBLINK | `Alt+D` |
+| 资料阅读 / 返回脚本（需启用） | `Alt+R` |
+| 资料搜索（仅阅读模式） | `Alt+Q` |
+| 展开 / 收起阅读目录（仅阅读模式） | `Alt+O` |
 | 语法速查 | `F1` |
 
 ## 数据与隐私
@@ -137,6 +152,7 @@ powershell -ExecutionPolicy Bypass -File tools\build_exe.ps1
 - 不上传文件，不请求在线模型，不依赖云服务
 - 收藏夹和 DBLINK 也不写浏览器 profile；DBLINK 只存在 `data/dblink.md`
 - 任务、历史、索引、配置都在 `data/`，可直接备份或迁移
+- Repertorium 接入是可选的：默认关闭；只保存发现文件路径，不把 Repertorium 令牌写入配置、页面、URL 或日志
 
 ## 设计文档
 
