@@ -12507,16 +12507,16 @@
     var article = $('#reader-article');
     if (article) { article.classList.remove('hidden'); article.innerHTML = '<div class="reader-loading">正在读取资料…</div>'; }
     var empty = $('#reader-empty'); if (empty) empty.classList.add('hidden');
-    Promise.all([api.get(base), api.get(base + '/content' + vq), api.get(base + '/outline' + vq), api.get(base + '/markdown' + vq)]).then(function (all) {
+    Promise.all([api.get(base), api.get(base + '/outline' + vq), api.get(base + '/markdown' + vq)]).then(function (all) {
       if (seq !== rep.docSeq || !rep.active) return;
-      var detail = all[0], content = all[1], outline = all[2], md = all[3];
+      var detail = all[0], outline = all[1], md = all[2];
       var doc = {
-        document_id: content.document_id || docId, version_id: content.version_id || versionId || detail.version_id || '',
-        title: content.title || detail.title || docId, filename: detail.source_name || '', format: content.format || detail.format || '',
-        status: content.status || 'ready', warnings: Array.isArray(content.warnings) ? content.warnings : []
+        document_id: detail.document_id || docId, version_id: versionId || detail.version_id || '',
+        title: detail.title || docId, filename: detail.source_name || '', format: detail.format || '',
+        status: detail.status || 'ready', warnings: [], warnings_count: Number(detail.warnings_count) || 0
       };
       rep.current = doc;
-      rep.currentDoc = { outline: outline.items || [], content: content, detail: detail, markdown: md.markdown || '' };
+      rep.currentDoc = { outline: outline.items || [], content: null, detail: detail, markdown: md.markdown || '' };
       var r = repReader();
       r.document_id = doc.document_id; r.version_id = doc.version_id; r.anchor = anchor || ''; r.view = 'doc';
       if (!opts.keepSearch) r.view = 'doc';
@@ -12526,7 +12526,7 @@
       if (article) article.classList.remove('hidden');
       var titleEl = $('#reader-doc-title'); if (titleEl) titleEl.textContent = doc.title;
       var btn = $('#reader-search-btn'); if (btn) btn.classList.remove('active');
-      repRenderWarnings(doc, content);
+      repRenderWarnings(doc, null);
       repRenderOutline(rep.currentDoc.outline);
       repRenderMarkdown(md.markdown || '', doc, doc.version_id);
       repRenderLibrary();
@@ -12550,6 +12550,15 @@
       if (!opts.keepSearch && !opts.restore && article) setTimeout(function () {
         try { article.focus({ preventScroll: true }); } catch (errFocus) { article.focus(); }
       }, 0);
+      // Warnings/details are bulky on long documents; fetch them after the article is already readable.
+      api.get(base + '/content' + vq).then(function (content) {
+        if (seq !== rep.docSeq || !rep.active || !rep.currentDoc) return;
+        rep.currentDoc.content = content;
+        doc.status = content.status || doc.status;
+        doc.warnings = Array.isArray(content.warnings) ? content.warnings : [];
+        doc.warnings_count = doc.warnings.length;
+        repRenderWarnings(doc, content);
+      }).catch(function () { /* article stays readable; detail warnings_count still shown */ });
     }).catch(function (err) {
       if (seq !== rep.docSeq) return;
       rep.current = null; rep.currentDoc = null;
@@ -12564,14 +12573,14 @@
     $('#reader-library-list');
     var el = $('#reader-warning');
     if (!el) return;
-    var warnings = Array.isArray(content.warnings) ? content.warnings : [];
-    var partial = content.status === 'partial' || doc.status === 'partial';
-    if (!partial && !warnings.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    var warnings = content && Array.isArray(content.warnings) ? content.warnings : (Array.isArray(doc.warnings) ? doc.warnings : []);
+    var partial = (content && content.status === 'partial') || doc.status === 'partial';
+    if (!partial && !warnings.length && !(doc.warnings_count > 0)) { el.classList.add('hidden'); el.innerHTML = ''; return; }
     el.classList.remove('hidden');
     el.innerHTML = '<strong>' + (partial ? '部分可用' : '资料提示') + '</strong>正文可能缺少部分内容或转换不完整。' +
       (warnings.length ? '<details><summary>查看 ' + warnings.length + ' 条警告</summary><ul>' + warnings.map(function (w) {
         return '<li>' + esc((w && (w.message || w.code)) || String(w || '')) + '</li>';
-      }).join('') + '</ul></details>' : '');
+      }).join('') + '</ul></details>' : (doc.warnings_count > 0 && !content ? '<span class="reader-warning-loading">正在读取警告明细…</span>' : ''));
   }
 
   function repRenderOutline(items) {
