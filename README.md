@@ -104,10 +104,12 @@ Repertorium 是与 Tabularium 配套的可选本机分析台，不是启动依�
 
 1. 先启动 Repertorium（它会写出 `repertorium-data/runtime.json`）。
 2. 在 Tabularium 按 `Ctrl+Shift+P` → **资料阅读：接入设置（Repertorium）**。
-3. 选择或填入 `runtime.json` 的路径，点「测试连接」，看到 Repertorium 版本、API 版本和资料数。
+3. 选择或填入 `runtime.json` 的路径；如果要自动联动，再手工选择 `Repertorium.exe` 程序路径。点「测试连接」，看到 Repertorium 版本、API 版本和资料数。
 4. 点「保存并启用」。之后按 `Alt+R` 进入资料阅读；`Alt+Q` 搜索资料，`Alt+O` 展开/收起阅读目录。
 
-只保存发现文件路径，不保存 Repertorium 令牌；令牌每次连接从 `runtime.json` 重读。所有接口和图片都由 Tabularium 的 Python 后端通过 `/api/repertorium/...` 代理。阅读状态和接入配置保存在 `data/repertorium.json`，升级时保留 `data/` 即可。
+启用后默认勾选「自动联动启动 Repertorium」：在接入设置中手工选择 `Repertorium.exe` 程序路径；进入资料库时若服务未运行，Tabularium 只会启动这个路径，并用 `--data-dir "<runtime.json 所在目录>" --no-browser` 保持同一资料库，等健康检查通过后自动重连。可在接入设置取消勾选，取消后需手动启动 Repertorium，再点资料库工具条的「重连」。Tabularium 不会自动搜索未知 exe、不会安装 Repertorium，也不会修改它的数据。
+
+只保存发现文件路径，不保存 Repertorium 令牌；令牌每次连接从 `runtime.json` 重读。所有接口和图片都由 Tabularium 的 Python 后端通过 `/api/repertorium/...` 代理。阅读状态和接入配置保存在 `data/repertorium.json`，升级时保留 `data/` 即可。阅读时 `Ctrl+F` 只查找当前资料，`↑↓` 前后跳转，`Esc` 关闭并清除高亮。
 
 ### 从源码运行
 
@@ -144,6 +146,7 @@ powershell -ExecutionPolicy Bypass -File tools\build_exe.ps1
 | 资料阅读 / 返回脚本（需启用） | `Alt+R` |
 | 资料搜索（仅阅读模式） | `Alt+Q` |
 | 展开 / 收起阅读目录（仅阅读模式） | `Alt+O` |
+| 查找当前资料（仅阅读模式） | `Ctrl+F` |
 | 语法速查 | `F1` |
 
 ## 数据与隐私

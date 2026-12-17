@@ -435,8 +435,16 @@
           <select id="reader-font-size" class="reader-select" title="正文字号"><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="22">22</option></select>
           <button id="reader-focus-btn" class="reader-tool-btn" title="专注阅读">专注</button>
           <button id="reader-fullscreen-btn" class="reader-tool-btn" title="全屏阅读">全屏</button>
+          <button id="reader-reconnect-btn" class="reader-tool-btn" title="启动并重连 Repertorium">重连</button>
           <button id="reader-settings-btn" class="reader-tool-btn" title="资料阅读接入设置">接入设置</button>
         </header>
+        <div id="reader-find-bar" class="reader-find-bar hidden" role="search" aria-label="资料本文档查找">
+          <input id="reader-find-input" class="reader-input" placeholder="在当前资料中查找…" autocomplete="off" spellcheck="false">
+          <span id="reader-find-count" class="reader-find-count">0 / 0</span>
+          <button id="reader-find-prev" class="reader-tool-btn" title="上一处">↑</button>
+          <button id="reader-find-next" class="reader-tool-btn" title="下一处">↓</button>
+          <button id="reader-find-close" class="reader-tool-btn" title="关闭 (Esc)">关闭</button>
+        </div>
         <div class="reader-body">
           <aside id="reader-sidebar" class="reader-sidebar">
             <div class="reader-side-tabs">
@@ -472,7 +480,7 @@
               <div id="reader-search-results" class="reader-search-results"></div>
               <button id="reader-search-more" class="reader-more hidden">加载更多文件</button>
             </div>
-            <article id="reader-article" class="markdown-body reader-article hidden"></article>
+            <article id="reader-article" class="markdown-body reader-article hidden" tabindex="-1"></article>
           </div>
         </div>
       </section>

@@ -325,11 +325,16 @@ class Handler(BaseHTTPRequestHandler):
             return
         if method in ("PUT", "POST") and sub == "config":
             body = self._body_json()
-            self._json(200, repertorium.configure(bool(body.get("enabled")), str(body.get("runtime_path") or "")))
+            auto_start = body.get("auto_start") if "auto_start" in body else None
+            exe_path = body.get("exe_path") if "exe_path" in body else None
+            self._json(200, repertorium.configure(bool(body.get("enabled")), str(body.get("runtime_path") or ""), auto_start, exe_path))
             return
         if method == "POST" and sub == "test":
             body = self._body_json()
             self._json(200, repertorium.test_connection(str(body.get("runtime_path") or "")))
+            return
+        if method == "POST" and sub == "start":
+            self._json(200, repertorium.ensure_started(force=True))
             return
         if method in ("PUT", "POST") and sub == "reader":
             body = self._body_json()

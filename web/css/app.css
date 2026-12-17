@@ -6282,6 +6282,15 @@ body.reader-mode #editor-toolbar, body.reader-mode #doc-meta { display: none !im
 .reader-tool-btn:hover, .reader-tool-btn.active { background: var(--hover); color: var(--text); border-color: var(--accent); }
 .reader-tool-btn.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
 .reader-tool-btn.primary:hover { background: var(--accent-ink); color: #fff; }
+.reader-find-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--side); position: sticky; top: 48px; z-index: 11; }
+.reader-find-bar.hidden { display: none; }
+.reader-find-bar .reader-input { flex: 1; min-width: 100px; max-width: 520px; height: 30px; font-size: 12px; }
+.reader-find-count { flex: none; min-width: 52px; color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+.reader-find-hit { background: rgba(210,140,40,.28); color: inherit; border-radius: 2px; padding: 0 1px; }
+.reader-find-hit.active { background: var(--accent); color: #fff; }
+.rep-auto-row { display: flex; align-items: flex-start; gap: 8px; margin: 11px 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 11px; line-height: 1.6; cursor: pointer; }
+.rep-auto-row input { flex: none; margin-top: 3px; accent-color: var(--accent); }
+.rep-auto-row small { display: block; margin-top: 2px; color: var(--faint); font-size: 10px; line-height: 1.55; }
 .reader-select { flex: none; height: 30px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--paper); color: var(--text); font-size: 10.5px; }
 .reader-body { flex: 1; min-height: 0; display: flex; }
 .reader-sidebar { flex: none; width: 290px; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--side); position: sticky; top: 48px; align-self: flex-start; height: calc(100% - 0px); max-height: 100%; z-index: 8; }

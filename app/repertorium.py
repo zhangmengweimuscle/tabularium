@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import tempfile
 import threading
 import time
@@ -31,6 +32,8 @@ def _defaults() -> dict[str, Any]:
         "schema_version": 1,
         "enabled": False,
         "runtime_path": "",
+        "exe_path": "",
+        "auto_start": True,
         "last_status": {},
         "reader": {
             "view": "doc",
@@ -126,6 +129,8 @@ def load_state() -> dict[str, Any]:
         data = {}
     state = _defaults()
     state["runtime_path"] = str(data.get("runtime_path") or "").strip()[:1000]
+    state["exe_path"] = str(data.get("exe_path") or "").strip()[:1000]
+    state["auto_start"] = bool(data.get("auto_start", True))
     # Invalid/corrupt state never blocks startup or enables the integration.
     state["enabled"] = bool(data.get("enabled")) and bool(state["runtime_path"])
     status = data.get("last_status") if isinstance(data.get("last_status"), dict) else {}
@@ -172,6 +177,8 @@ def public_config() -> dict[str, Any]:
         "ok": True,
         "enabled": state["enabled"],
         "runtime_path": state["runtime_path"],
+        "exe_path": state["exe_path"],
+        "auto_start": state["auto_start"],
         "status": state["last_status"],
         "reader": state["reader"],
     }
@@ -298,10 +305,75 @@ def test_connection(runtime_path: str) -> dict[str, Any]:
     return {"ok": True, "result": {k: v for k, v in result.items() if k != "ok"}}
 
 
-def configure(enabled: bool, runtime_path: str) -> dict[str, Any]:
+def _find_repertorium_exe(runtime_path: str) -> str:
+    # Only a path explicitly chosen by the user is allowed; never search unknown exes.
+    state = load_state()
+    item = str(state.get("exe_path") or "").strip()
+    if item and "\x00" not in item and os.path.isfile(item):
+        return os.path.abspath(item)
+    return ""
+
+
+def ensure_started(force: bool = False) -> dict[str, Any]:
+    """Start the sibling Repertorium.exe when the optional auto-link is on.
+
+    The process is detached and only started after the user enabled reading
+    mode.  Tabularium never installs Repertorium and never modifies its data.
+    """
+    with _LOCK:
+        state = load_state()
+        if not state["enabled"]:
+            raise ApiError("资料阅读尚未启用，请先保存并启用", 403, "repertorium_disabled")
+        if not force and not state.get("auto_start", True):
+            raise ApiError("自动联动已关闭，请手动启动 Repertorium 后重试", 409, "repertorium_autostart_off")
+        path = state["runtime_path"]
+        try:
+            rt = _runtime(path)
+            health = _json_request(rt, "/health", timeout=1.5)
+            if health.get("ok"):
+                return {"ok": True, "started": False, "already": True, "result": probe(path, False)}
+        except ApiError as exc:
+            last_error = exc
+        exe = _find_repertorium_exe(path)
+        if not exe:
+            detail = "未配置可用的 Repertorium.exe 程序路径；请在接入设置手工选择程序，或手动启动后点重连"
+            raise ApiError(detail, 409, "repertorium_exe_not_found")
+        flags = 0
+        if os.name == "nt":
+            flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        try:
+            proc = subprocess.Popen(
+                [exe, "--data-dir", os.path.dirname(os.path.abspath(path)), "--no-browser"], cwd=os.path.dirname(exe),
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                close_fds=True, creationflags=flags,
+            )
+        except OSError as exc:
+            raise ApiError("无法启动 Repertorium.exe：%s" % exc, 503, "repertorium_start_failed") from exc
+        deadline = time.time() + 20.0
+        while time.time() < deadline:
+            if proc.poll() is not None:
+                break
+            time.sleep(0.4)
+            try:
+                rt = _runtime(path)
+                health = _json_request(rt, "/health", timeout=1.2)
+                if health.get("ok"):
+                    return {"ok": True, "started": True, "already": False, "result": probe(path, False)}
+            except ApiError:
+                continue
+        if proc.poll() is not None:
+            raise ApiError("Repertorium.exe 已启动但立即退出，请检查它的运行日志或手动启动", 503, "repertorium_start_exited")
+        raise ApiError("已尝试启动 Repertorium.exe，但等待时间内没有连上；请检查它是否被安全软件拦截", 503, "repertorium_start_timeout")
+
+
+def configure(enabled: bool, runtime_path: str, auto_start: bool | None = None, exe_path: str | None = None) -> dict[str, Any]:
     with _LOCK:
         state = load_state()
         path = str(runtime_path or "").strip()[:1000]
+        if auto_start is not None:
+            state["auto_start"] = bool(auto_start)
+        if exe_path is not None:
+            state["exe_path"] = str(exe_path or "").strip()[:1000]
         if enabled:
             result = probe(path, True)
             state["enabled"] = True
@@ -339,17 +411,25 @@ def _current_runtime() -> dict[str, Any]:
     return rt
 
 
+def _autostart_allowed() -> bool:
+    state = load_state()
+    return bool(state["enabled"] and state.get("auto_start", True))
+
+
 def proxy_json(endpoint: str, query: Any = None) -> Any:
     if not _allowed_proxy(endpoint):
         raise ApiError("不支持的资料接口", 404, "repertorium_endpoint")
-    rt = _current_runtime()
     try:
+        rt = _current_runtime()
         return _json_request(rt, endpoint, query, timeout=8.0)
     except ApiError as exc:
         if exc.code == "repertorium_unauthorized":
             # Token may have rotated since the previous request; retry once.
             rt = _runtime(load_state()["runtime_path"])
             return _json_request(rt, endpoint, query, timeout=8.0)
+        if exc.code in ("repertorium_unreachable", "repertorium_runtime_invalid") and _autostart_allowed():
+            ensure_started()
+            return _json_request(_current_runtime(), endpoint, query, timeout=8.0)
         raise
 
 
@@ -357,12 +437,16 @@ def proxy_markdown(doc_id: str, query: Any) -> dict[str, Any]:
     endpoint = "/documents/%s/markdown" % doc_id
     if not _allowed_proxy(endpoint) or not _ID.match(doc_id):
         raise ApiError("资料编号无效", 400, "repertorium_bad_path")
-    rt = _current_runtime()
     try:
+        rt = _current_runtime()
         status, ctype, headers, body = _request(rt, endpoint, query, timeout=12.0)
     except ApiError as exc:
         if exc.code == "repertorium_unauthorized":
             rt = _runtime(load_state()["runtime_path"])
+            status, ctype, headers, body = _request(rt, endpoint, query, timeout=12.0)
+        elif exc.code in ("repertorium_unreachable", "repertorium_runtime_invalid") and _autostart_allowed():
+            ensure_started()
+            rt = _current_runtime()
             status, ctype, headers, body = _request(rt, endpoint, query, timeout=12.0)
         else:
             raise
@@ -380,12 +464,16 @@ def proxy_asset(asset_id: str) -> tuple[str, bytes]:
     if not re.fullmatch(r"ast_[0-9a-f]{24}", asset_id):
         raise ApiError("图片编号无效", 400, "repertorium_bad_asset")
     endpoint = "/assets/%s" % asset_id
-    rt = _current_runtime()
     try:
+        rt = _current_runtime()
         status, ctype, headers, body = _request(rt, endpoint, timeout=10.0)
     except ApiError as exc:
         if exc.code == "repertorium_unauthorized":
             rt = _runtime(load_state()["runtime_path"])
+            status, ctype, headers, body = _request(rt, endpoint, timeout=10.0)
+        elif exc.code in ("repertorium_unreachable", "repertorium_runtime_invalid") and _autostart_allowed():
+            ensure_started()
+            rt = _current_runtime()
             status, ctype, headers, body = _request(rt, endpoint, timeout=10.0)
         else:
             raise
@@ -409,6 +497,7 @@ def browse(path: str) -> dict[str, Any]:
         candidate = os.path.dirname(paths.BASE_DIR)
     dirs: list[dict[str, str]] = []
     runtimes: list[dict[str, str]] = []
+    exes: list[dict[str, str]] = []
     try:
         with os.scandir(candidate) as it:
             for entry in it:
@@ -417,10 +506,13 @@ def browse(path: str) -> dict[str, Any]:
                         dirs.append({"name": entry.name, "path": entry.path})
                     elif entry.is_file() and entry.name.lower() == "runtime.json":
                         runtimes.append({"name": entry.name, "path": entry.path})
+                    elif entry.is_file() and entry.name.lower().endswith(".exe"):
+                        exes.append({"name": entry.name, "path": entry.path})
                 except OSError:
                     continue
     except OSError:
         pass
     dirs.sort(key=lambda x: x["name"].lower())
+    exes.sort(key=lambda x: x["name"].lower())
     parent = os.path.dirname(candidate)
-    return {"ok": True, "path": candidate, "parent": parent if parent != candidate else "", "dirs": dirs[:300], "runtimes": runtimes[:20]}
+    return {"ok": True, "path": candidate, "parent": parent if parent != candidate else "", "dirs": dirs[:300], "runtimes": runtimes[:20], "exes": exes[:100]}
