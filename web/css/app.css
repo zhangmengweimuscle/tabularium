@@ -6335,6 +6335,7 @@ body.reader-mode #editor-toolbar, body.reader-mode #doc-meta { display: none !im
 .reader-article a.reader-rep-link { color: var(--accent-ink); }
 .reader-article a.reader-unresolved { color: var(--faint); text-decoration: none; cursor: default; }
 .reader-article h1, .reader-article h2, .reader-article h3 { scroll-margin-top: 64px; }
+.reader-article.reader-long > * { content-visibility: auto; contain-intrinsic-size: 1px 180px; }
 .reader-empty { max-width: 620px; margin: 9vh auto 0; text-align: center; color: var(--muted); }
 .reader-empty.hidden { display: none; }
 .reader-empty-mark { width: 58px; height: 58px; line-height: 58px; margin: 0 auto 12px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); font-size: 28px; }

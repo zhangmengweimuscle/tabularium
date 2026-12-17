@@ -111,6 +111,8 @@ Repertorium 是与 Tabularium 配套的可选本机分析台，不是启动依�
 
 只保存发现文件路径，不保存 Repertorium 令牌；令牌每次连接从 `runtime.json` 重读。所有接口和图片都由 Tabularium 的 Python 后端通过 `/api/repertorium/...` 代理。阅读状态和接入配置保存在 `data/repertorium.json`，升级时保留 `data/` 即可。阅读时 `Ctrl+F` 只查找当前资料，`↑↓` 前后跳转，`Esc` 关闭并清除高亮。
 
+长资料（超过 5 万字）会自动启用块级屏外跳过布局、锚点索引和可取消的搜索请求；600 页级 DOC 若仍感到卡顿，请把对应资料交给开发会话做进一步分页/虚拟滚动验收。
+
 ### 从源码运行
 
 ```powershell

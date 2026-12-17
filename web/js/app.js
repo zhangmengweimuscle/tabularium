@@ -248,12 +248,13 @@
   };
 
   var api = {
-    request: function (method, path, body) {
+    request: function (method, path, body, extra) {
       var opts = {
         method: method,
         headers: { 'X-Token': state.token, 'Content-Type': 'application/json' }
       };
       if (body !== undefined) opts.body = JSON.stringify(body);
+      if (extra && extra.signal) opts.signal = extra.signal;
       return fetch(path, opts).then(function (resp) {
         return resp.text().then(function (text) {
           var data = null;
@@ -268,7 +269,7 @@
         });
       });
     },
-    get: function (path) { return api.request('GET', path); },
+    get: function (path, extra) { return api.request('GET', path, undefined, extra); },
     put: function (path, body) { return api.request('PUT', path, body); },
     post: function (path, body) { return api.request('POST', path, body || {}); }
   };
@@ -2014,41 +2015,44 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.1',
-    release: '2026.12.17.54',
+    version: '0.8.2',
+    release: '2026.12.17.55',
     date: '2026.12.17',
-    title: '更新新闻：资料库自动联动 Repertorium、本文档 Ctrl+F',
-    summary: '0.8.1 给资料库加自动联动：启用且勾选自动启动时，服务未运行会在后台启动 runtime.json 旁边的 Repertorium.exe（自动挑空闲端口），并自动重读新 runtime.json；设置可关闭，阅读工具条有重连。阅读模式支持 Ctrl+F 查找当前资料并高亮前后跳转。',
+    title: '更新新闻：大资料阅读性能优化，自动联动按手工 exe 路径',
+    summary: '0.8.2 针对 600 页 / 14 万字级资料优化阅读：长文按块跳过屏外布局，目录锚点改用索引，Ctrl+F 和全库搜索可取消旧请求、减少重复布局；自动联动严格使用接入设置里手工选择的 Repertorium.exe，以 --data-dir 保持同一资料库。',
     sections: [
       {
-        title: '资料库联动',
+        title: '大资料优化',
         items: [
-          '使用资料库发现 Repertorium 未运行时，后端自动启动同目录的 Repertorium.exe；不用每次手工先开。',
-          '启动使用空闲本机端口并等待健康检查，随后自动使用新 runtime.json 的端口/令牌。',
-          '接入设置新增「使用资料库时自动联动启动」开关，默认勾选；取消后只能手动启动并点资料库工具条「重连」。',
-          '不安装、不自动配置 Repertorium；找不到 exe、启动被拦截或超时会给出明确提示。'
+          '超过 5 万字的资料给正文块启用 content-visibility:auto，屏外段落/表格延迟布局，滚动和首次打开更轻。',
+          '当前资料目录高亮改用预建锚点索引，不再滚动时反复查询整篇 [id]；搜索面板打开时跳过目录计算。',
+          '资料库搜索输入防抖 480ms；新查询用 AbortController 取消旧请求，避免连续输入叠加卡顿；加载更多不丢旧结果。',
+          'Ctrl+F 输入防抖并只处理阅读正文/工具栏焦点；打开资料后焦点回到正文，Esc 关闭并清除全部高亮。'
         ]
       },
       {
-        title: '本文档 Ctrl+F',
+        title: '联动与验证',
         items: [
-          '资料阅读模式按 Ctrl+F 打开「在当前资料中查找」，不影响编辑器原查找。',
-          '输入即高亮全部匹配并显示「第几处 / 共几处」，↑↓ / Enter / Shift+Enter 前后跳转。',
-          'Esc 关闭查找并清除全部高亮；切换资料自动清理旧查找。'
-        ]
-      },
-      {
-        title: '验证',
-        items: [
-          '隔离副本：删除 runtime.json 后经代理首次请求自动启动 Repertorium.exe，健康检查通过并读取新端口/令牌成功。',
-          'UI 实测 Ctrl+F 聚焦、高亮 6 处、下一处 2/6、Esc 关闭后 0 个残留 mark；自动联动勾选状态正确。'
+          '接入设置手工选择 Repertorium.exe；自动启动只用该路径，参数 --data-dir "<runtime.json 目录>" --no-browser，工作目录为 exe 所在目录，不自动搜索未知 exe。',
+          '隔离副本删掉 runtime.json 后首次资料库请求自动拉起 0.2.1 实例，约 0.8 秒读到 11 份样例。',
+          'Ctrl+F 实测：ui_guide.docx 搜「表格」6 处高亮，2/6 跳转，Esc 后 0 个残留 mark。',
+          '600 页 DOC：先用块级跳过屏外布局与锚点索引优化；若仍慢，请提供该 doc 的 runtime.json 样例做进一步分块/虚拟滚动验收。'
         ]
       }
     ],
-    note: '资料阅读仍为可选本机模块，默认关闭；启用后才会自动联动启动。0.8.1 为本地内网测试包，未发布 GitHub release。'
+    note: '资料阅读仍为可选本机模块，默认关闭；启用后才会联动启动。0.8.2 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.1',
+      date: '2026.12.17',
+      title: '资料库自动联动、本文档 Ctrl+F',
+      items: [
+        '启用后进入资料库可按手工选择的 Repertorium.exe 自动联动启动。',
+        '阅读模式 Ctrl+F 查找当前资料并高亮前后跳转。'
+      ]
+    },
     {
       version: '0.8.0',
       date: '2026.12.17',
@@ -11885,6 +11889,7 @@
         enabled: false, runtime_path: '', exe_path: '', auto_start: true, status: {}, reader: repClone(REP_READER_DEFAULT),
         active: false, lib: { items: [], cursor: null, hasMore: false, loaded: false, filter: '' },
         current: null, currentDoc: null, librarySeq: 0, docSeq: 0, searchSeq: 0,
+        anchorMap: {}, searchController: null,
         search: { groups: [], hasMore: false, cursor: null, total: 0, loading: false, ran: false },
         saveTimer: 0, scrollTimer: 0, bound: false
       };
@@ -11969,7 +11974,7 @@
       var timer = 0;
       input.addEventListener('input', function () {
         clearTimeout(timer);
-        timer = setTimeout(function () { if (input.value.trim()) repRunSearch(false); }, 350);
+        timer = setTimeout(function () { if (input.value.trim()) repRunSearch(false); }, 480);
       });
       input.addEventListener('keydown', function (ev) {
         if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(timer); repRunSearch(false); }
@@ -12542,6 +12547,9 @@
         } else { var main2 = $('#reader-main'); if (main2) main2.scrollTop = 0; }
         repUpdateOutlineActive();
       });
+      if (!opts.keepSearch && !opts.restore && article) setTimeout(function () {
+        try { article.focus({ preventScroll: true }); } catch (errFocus) { article.focus(); }
+      }, 0);
     }).catch(function (err) {
       if (seq !== rep.docSeq) return;
       rep.current = null; rep.currentDoc = null;
@@ -12580,6 +12588,8 @@
 
   function repFindAnchor(id) {
     if (!id) return null;
+    var mapped = repState().anchorMap && repState().anchorMap[id];
+    if (mapped && mapped.isConnected) return mapped;
     var article = $('#reader-article');
     if (!article) return null;
     var ids = article.querySelectorAll('[id]');
@@ -12607,7 +12617,7 @@
 
   function repUpdateOutlineActive() {
     var main = $('#reader-main'), article = $('#reader-article');
-    if (!main || !article || main.classList.contains('hidden')) return;
+    if (!main || !article || main.classList.contains('hidden') || article.classList.contains('hidden')) return;
     var top = main.getBoundingClientRect().top + 80;
     var best = '';
     var buttons = $$('#reader-outline [data-rep-anchor]');
@@ -12706,6 +12716,10 @@
         a.setAttribute('title', '未解析的本地链接或附件：' + href);
       }
     });
+    article.classList.toggle('reader-long', text.length > 50000);
+    var repNow = repState();
+    repNow.anchorMap = {};
+    $$('[id]', article).forEach(function (el) { repNow.anchorMap[el.getAttribute('id')] = el; });
     var r = repReader(); r.anchor = r.anchor || '';
     var titleEl = $('#reader-doc-title'); if (titleEl) titleEl.textContent = doc.title || doc.filename || doc.document_id;
   }
@@ -12763,6 +12777,7 @@
 
   function repCloseSearch() {
     var rep = repState();
+    if (rep.searchController) { try { rep.searchController.abort(); } catch (errAbort) { /* ignore */ } rep.searchController = null; }
     var r = repReader();
     var panel = $('#reader-search-panel');
     if (panel) panel.classList.add('hidden');
@@ -12803,8 +12818,12 @@
     if (more && rep.search.cursor) params += '&cursor=' + encodeURIComponent(rep.search.cursor);
     if (!more) rep.search = { groups: [], hasMore: false, cursor: null, total: 0, loading: true, ran: true };
     if (summary) summary.textContent = '正在搜索…';
-    api.get('/api/repertorium/search?' + params).then(function (data) {
+    if (rep.searchController) { try { rep.searchController.abort(); } catch (errAbort) { /* ignore */ } }
+    var controller = window.AbortController ? new AbortController() : null;
+    rep.searchController = controller;
+    api.get('/api/repertorium/search?' + params, controller ? { signal: controller.signal } : undefined).then(function (data) {
       if (seq !== rep.searchSeq) return;
+      if (rep.searchController === controller) rep.searchController = null;
       var groups = Array.isArray(data.groups) ? data.groups : [];
       rep.search.groups = more ? rep.search.groups.concat(groups) : groups;
       rep.search.cursor = data.next_cursor || null;
@@ -12820,7 +12839,9 @@
       repRenderSearchResults();
       repSaveReaderSoon();
     }).catch(function (err) {
+      if (err && err.name === 'AbortError') return;
       if (seq !== rep.searchSeq) return;
+      if (rep.searchController === controller) rep.searchController = null;
       rep.search.loading = false;
       if (results) results.innerHTML = '<div class="reader-empty"><h2>搜索失败</h2><p>' + esc(err.message || '资料服务未连接') + '</p></div>';
       if (summary) summary.textContent = '';
