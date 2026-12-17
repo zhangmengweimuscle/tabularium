@@ -6327,8 +6327,15 @@ body.reader-mode #editor-toolbar, body.reader-mode #doc-meta { display: none !im
 .reader-article.hidden { display: none; }
 .reader-article img { max-width: 100%; height: auto; border-radius: 6px; }
 .reader-article .reader-table-wrap { width: 100%; max-width: 100%; margin: 12px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.reader-article .reader-table-wrap.reader-wide-wrap { border-color: rgba(194,119,46,.55); cursor: grab; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.reader-article .reader-table-wrap.reader-wide-wrap.dragging { cursor: grabbing; user-select: none; }
+.reader-table-hint { display: flex; align-items: center; gap: 6px; max-width: 100%; margin: 15px 0 -5px; padding: 6px 10px; border: 1px solid rgba(194,119,46,.28); border-radius: 8px 8px 0 0; background: rgba(200,130,40,.07); color: #a75f20; font-size: 10.5px; line-height: 1.5; }
 .reader-article table { border-collapse: collapse; min-width: 100%; margin: 0; font-size: 12.5px; }
 .reader-article th, .reader-article td { padding: 7px 10px; border: 1px solid var(--line); vertical-align: top; white-space: normal; min-width: 80px; }
+.reader-article table.reader-wide-table { font-size: 12px; }
+.reader-article table.reader-wide-table th, .reader-article table.reader-wide-table td { min-width: 70px; padding: 6px 8px; overflow-wrap: anywhere; word-break: break-word; }
+.reader-article table.reader-wide-table th:first-child, .reader-article table.reader-wide-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
+.reader-article table.reader-wide-table th:first-child { background: var(--side); z-index: 2; }
 .reader-article th { background: var(--side); font-weight: 600; }
 .reader-article pre { max-width: 100%; overflow-x: auto; border-radius: 8px; }
 .reader-article a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -6378,6 +6385,8 @@ body.reader-mode #editor-toolbar, body.reader-mode #doc-meta { display: none !im
 .reader-focus .reader-toolbar:hover { opacity: 1; }
 .reader-workspace:fullscreen { background: var(--bg); }
 .reader-workspace:fullscreen .reader-main { padding-top: 30px; }
+.reader-workspace.reader-wide .reader-main { padding-left: clamp(10px, 1.8vw, 26px); padding-right: clamp(10px, 1.8vw, 26px); }
+.reader-workspace.reader-wide .reader-article { max-width: none; padding-left: clamp(12px, 1.6vw, 24px); padding-right: clamp(12px, 1.6vw, 24px); }
 .reader-error, .reader-empty-list { padding: 16px 12px; color: var(--muted); font-size: 11px; line-height: 1.65; }
 .reader-loading { padding: 28px; color: var(--muted); font-size: 12px; text-align: center; }
 .modal.wide.rep-settings-modal { width: min(780px, 100%); }

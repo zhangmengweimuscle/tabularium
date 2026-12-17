@@ -2015,35 +2015,41 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.2',
-    release: '2026.12.17.55',
+    version: '0.8.3',
+    release: '2026.12.17.56',
     date: '2026.12.17',
-    title: '更新新闻：大资料阅读性能优化，自动联动按手工 exe 路径',
-    summary: '0.8.2 针对 600 页 / 14 万字级资料优化阅读：长文按块跳过屏外布局，目录锚点改用索引，Ctrl+F 和全库搜索可取消旧请求、减少重复布局；自动联动严格使用接入设置里手工选择的 Repertorium.exe，以 --data-dir 保持同一资料库。',
+    title: '更新新闻：多字段宽表阅读模式（20 列级）',
+    summary: '0.8.3 给资料阅读加宽表模式：8 列及以上表格自动展宽阅读区、缩小列间距、首列固定，支持按住表格拖动横向查看；顶栏新增「宽表」按钮，也可手动展宽普通资料。',
     sections: [
       {
-        title: '大资料优化',
+        title: '宽表阅读',
         items: [
-          '超过 5 万字的资料给正文块启用 content-visibility:auto，屏外段落/表格延迟布局，滚动和首次打开更轻。',
-          '当前资料目录高亮改用预建锚点索引，不再滚动时反复查询整篇 [id]；搜索面板打开时跳过目录计算。',
-          '资料库搜索输入防抖 480ms；新查询用 AbortController 取消旧请求，避免连续输入叠加卡顿；加载更多不丢旧结果。',
-          'Ctrl+F 输入防抖并只处理阅读正文/工具栏焦点；打开资料后焦点回到正文，Esc 关闭并清除全部高亮。'
+          '打开含 8 列及以上表格的资料时自动启用宽表模式：正文栏取消 880px 上限，左右留白缩小，20 列字段能用更多屏幕宽度。',
+          '宽表首列固定（横向滚动时行标签/首字段始终可见），长单元格强制断词换行，列最小宽度与内边距收紧。',
+          '表格上方显示「宽表 · N 列」提示；可用工具栏「宽表」按钮手动展宽窄资料，也可在宽表上按住拖动代替拖滚动条。',
+          'Alt+O 收起目录、专注或全屏可进一步增加可用宽度；阅读区展宽不会影响原编辑器。'
         ]
       },
       {
-        title: '联动与验证',
+        title: '兼容',
         items: [
-          '接入设置手工选择 Repertorium.exe；自动启动只用该路径，参数 --data-dir "<runtime.json 目录>" --no-browser，工作目录为 exe 所在目录，不自动搜索未知 exe。',
-          '隔离副本删掉 runtime.json 后首次资料库请求自动拉起 0.2.1 实例，约 0.8 秒读到 11 份样例。',
-          'Ctrl+F 实测：ui_guide.docx 搜「表格」6 处高亮，2/6 跳转，Esc 后 0 个残留 mark。',
-          '600 页 DOC：先用块级跳过屏外布局与锚点索引优化；若仍慢，请提供该 doc 的 runtime.json 样例做进一步分块/虚拟滚动验收。'
+          '8 列以下普通表格仍按原来的舒适正文宽度显示，保留横向滚动容器和首列不固定。',
+          'Repertorium 的 Markdown 投影不变；展示层优化全部在 Tabularium。'
         ]
       }
     ],
-    note: '资料阅读仍为可选本机模块，默认关闭；启用后才会联动启动。0.8.2 为本地内网测试包，未发布 GitHub release。'
+    note: '0.8.3 为本地内网测试包，未发布 GitHub release。多字段实际文件仍建议用真实 ET 样例验收列宽与首列冻结效果。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.2',
+      date: '2026.12.17',
+      title: '大资料性能优化',
+      items: [
+        '长文块级屏外跳过布局、锚点索引、可取消搜索与延迟警告加载。'
+      ]
+    },
     {
       version: '0.8.1',
       date: '2026.12.17',
@@ -9764,7 +9770,7 @@
     { group: '参考', title: '查找 / 替换', syntax: 'Ctrl+F        打开查找 / 收起替换\nEnter / F3    下一个\nShift+Enter / Shift+F3  上一个\nCtrl+H        查找 + 替换\nAa            区分大小写\n.*            正则模式\n$1 / $2       替换里的捕获组', note: '查找框和替换框同时显示；替换状态下再按 Ctrl+F 可收起替换框。正则可直接替换，例如查找 `(alpha)\\s+(\\d+)`、替换 `$2-$1`；也支持输入 /.../i 形式。', insertable: false },
     { group: '参考', title: '分屏预览 / 同步滚动', syntax: '状态栏「分屏」     源码 / 分屏切换\n状态栏「同步滚动」  开 / 关同步\n编辑区 ↔ 预览       双向按相对位置滚动', note: '默认开启。Mermaid 或图片高度变化时可能有少量偏差，可以点状态栏「同步滚动」关掉，回到只手动滚预览。', insertable: false },
     { group: '参考', title: '应用快捷键', syntax: 'Ctrl+S        保存\nCtrl+P        快速打开\nCtrl+F / Ctrl+H  查找 / 替换\nCtrl+Shift+F  全工作区搜索\nAlt+/         智能联想（语法 / 本地 / 表 / 字段）\nCtrl+Space    同上\nCtrl+Shift+L  选中所有相同词\nCtrl+Tab / Ctrl+Shift+Tab  下一个 / 上一个文档\nAlt+PageDown / Alt+PageUp  备用切文档\nCtrl+Enter / Ctrl+Shift+Enter  下方 / 上方插入行\nAlt+B         收藏夹\nAlt+D         插入 DBLINK\nAlt+R         资料阅读 / 返回脚本（需启用）\nAlt+Q         资料搜索（仅阅读模式）\nAlt+O         展开 / 收起阅读目录（仅阅读模式）\nShift+滚轮    标签横向滚动\nCtrl+D        复制当前行 / 选区\nCtrl+L        删除当前行（或 Ctrl+Shift+K）\nCtrl+Shift+↑/↓ 上移 / 下移当前行\nShift+Alt+←/→/↑/↓ 列选择\nEsc           退出列选择；阅读搜索内关闭搜索\nCtrl+F2       当前行打点 / 取消\nF2 / Shift+F2 下一 / 上一书签\nF1            本速查', note: '编辑器缩进固定 4 个空格：Tab 插入 4 空格，Shift+Tab 退 4 格。双击或选中一个词时，全文相同词会自动高亮；按 Ctrl+Shift+L 再选中全部相同词。Ctrl+Tab 在 Chrome 被浏览器占用时，用 Alt+PageDown / Alt+PageUp。Ctrl+Shift+P 命令面板支持英文关键字（save、find、split editor、next tab 等）。标签页多了以后，把鼠标放在顶部标签栏上直接滚轮 / Shift+滚轮即可横向滚动，两端会出现左右箭头。Alt+/ 打开带输入框的智能联想：语法在最前，本地标识符其次，表名和字段最后；输入 FH 19 可匹配 FHXXXXXXXX19。Ctrl+W 被 Chrome 保留，关标签请用 Alt+W。Ctrl+D 以前是 CodeMirror 默认的删除行，已改成更常用的复制当前行；删除行用 Ctrl+L。点行号（或左侧圆点）可打点，只用于定位，不会执行代码。', insertable: false },
-    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json 和 Repertorium.exe → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         阅读搜索：按文件名归集，组内缩进命中\nCtrl+F        查找当前资料（↑↓ / Enter 跳转，Esc 关闭）\nAlt+O         展开 / 收起固定阅读目录\nEsc           关闭阅读搜索 / 本文档查找，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，未启用不会自动启动或自动连接。启用并勾选「自动联动启动」后，使用资料库时若服务未运行，Tabularium 只启动设置中手工选择的 Repertorium.exe，并用 --data-dir 保持同一资料库，重新读取新端口/令牌；可在设置关闭或点资料库工具条「重连」。不自动搜索未知 exe。只保存 runtime.json 路径，不保存令牌。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
+    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json 和 Repertorium.exe → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         阅读搜索：按文件名归集，组内缩进命中\nCtrl+F        查找当前资料（↑↓ / Enter 跳转，Esc 关闭）\nAlt+O         展开 / 收起固定阅读目录\n工具栏「宽表」 展宽阅读区并固定首列（≥8 列表格自动开启）\nEsc           关闭阅读搜索 / 本文档查找，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，未启用不会自动启动或自动连接。启用并勾选「自动联动启动」后，使用资料库时若服务未运行，Tabularium 只启动设置中手工选择的 Repertorium.exe，并用 --data-dir 保持同一资料库，重新读取新端口/令牌；可在设置关闭或点资料库工具条「重连」。不自动搜索未知 exe。多字段宽表：8 列及以上自动展宽阅读区、首列固定、支持按住表格拖动横滑；20 列字段也可用宽表按钮/收起目录/全屏增加宽度。只保存 runtime.json 路径，不保存令牌。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
   ];
 
   MD_HELP.push({
@@ -11889,7 +11895,7 @@
         enabled: false, runtime_path: '', exe_path: '', auto_start: true, status: {}, reader: repClone(REP_READER_DEFAULT),
         active: false, lib: { items: [], cursor: null, hasMore: false, loaded: false, filter: '' },
         current: null, currentDoc: null, librarySeq: 0, docSeq: 0, searchSeq: 0,
-        anchorMap: {}, searchController: null,
+        anchorMap: {}, searchController: null, wide: false,
         search: { groups: [], hasMore: false, cursor: null, total: 0, loading: false, ran: false },
         saveTimer: 0, scrollTimer: 0, bound: false
       };
@@ -11952,6 +11958,7 @@
     safe('#reader-tab-library', function () { repShowSide('library'); });
     safe('#reader-tab-outline', function () { repShowSide('outline'); });
     safe('#reader-search-btn', function () { repOpenSearch(true); });
+    safe('#reader-wide-btn', repToggleWide);
     safe('#reader-search-run', function () { repRunSearch(false); });
     safe('#reader-search-close', repCloseSearch);
     safe('#reader-library-more', function () { repLoadLibrary(false); });
@@ -12024,6 +12031,22 @@
         ev.preventDefault();
         repJumpToAnchor((a.getAttribute('href') || '').slice(1));
       }
+    });
+    if (article) article.addEventListener('mousedown', function (ev) {
+      var wrap = ev.target.closest ? ev.target.closest('.reader-table-wrap') : null;
+      if (!wrap || ev.button !== 0 || wrap.scrollWidth <= wrap.clientWidth + 1) return;
+      if (ev.target.closest('a, button, input, select, textarea')) return;
+      var startX = ev.clientX, startLeft = wrap.scrollLeft;
+      wrap.classList.add('dragging');
+      ev.preventDefault();
+      var onMove = function (e) { wrap.scrollLeft = startLeft - (e.clientX - startX); };
+      var onUp = function () {
+        wrap.classList.remove('dragging');
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      };
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
     });
     var results = $('#reader-search-results');
     if (results) results.addEventListener('click', function (ev) {
@@ -12295,6 +12318,52 @@
     else repEnter();
   }
 
+  function repApplyWide(on) {
+    var rep = repState();
+    rep.wide = !!on;
+    var ws = $('#reader-workspace');
+    if (ws) ws.classList.toggle('reader-wide', rep.wide);
+    var btn = $('#reader-wide-btn');
+    if (btn) {
+      btn.classList.toggle('active', rep.wide);
+      btn.setAttribute('aria-pressed', rep.wide ? 'true' : 'false');
+    }
+  }
+
+  function repToggleWide() {
+    if (!repState().active) return;
+    repApplyWide(!repState().wide);
+  }
+
+  function repResetWide() {
+    repApplyWide(false);
+  }
+
+  function repDetectWideTables(article) {
+    if (!article) return;
+    var anyWide = false;
+    $$('table', article).forEach(function (table) {
+      var maxCols = 0;
+      for (var r = 0; r < Math.min(table.rows.length, 6); r++) {
+        var count = 0, cells = table.rows[r].cells || [];
+        for (var c = 0; c < cells.length; c++) count += Math.max(1, Number(cells[c].colSpan) || 1);
+        if (count > maxCols) maxCols = count;
+      }
+      var wrap = table.parentNode;
+      if (!wrap || !wrap.classList || !wrap.classList.contains('reader-table-wrap')) return;
+      wrap.setAttribute('data-rep-cols', String(maxCols));
+      if (maxCols < 8) return;
+      anyWide = true;
+      table.classList.add('reader-wide-table');
+      wrap.classList.add('reader-wide-wrap');
+      var hint = document.createElement('div');
+      hint.className = 'reader-table-hint';
+      hint.textContent = '宽表 · ' + maxCols + ' 列 · 左右滑动或按住表格拖动查看全部字段；首列固定。';
+      wrap.parentNode.insertBefore(hint, wrap);
+    });
+    repApplyWide(anyWide);
+  }
+
   function repApplyReaderPrefs() {
     var rep = repState();
     var r = repReader();
@@ -12501,6 +12570,7 @@
     if (!docId) return;
     var seq = ++rep.docSeq;
     repCloseFind();
+    repResetWide();
     var base = '/api/repertorium/documents/' + encodeURIComponent(docId);
     var vq = versionId ? '?version=' + encodeURIComponent(versionId) : '';
     repShowEmpty();
@@ -12725,6 +12795,7 @@
         a.setAttribute('title', '未解析的本地链接或附件：' + href);
       }
     });
+    repDetectWideTables(article);
     article.classList.toggle('reader-long', text.length > 50000);
     var repNow = repState();
     repNow.anchorMap = {};
