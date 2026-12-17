@@ -416,21 +416,187 @@ def _autostart_allowed() -> bool:
     return bool(state["enabled"] and state.get("auto_start", True))
 
 
+def _query_value(query: Any, key: str) -> str:
+    if isinstance(query, dict):
+        value = query.get(key)
+    elif isinstance(query, list):
+        values = [v for k, v in query if k == key]
+        value = values[-1] if values else ""
+    else:
+        value = ""
+    if isinstance(value, (list, tuple)):
+        value = value[-1] if value else ""
+    return str(value or "")
+
+
+def _normalize_search_text(text: Any) -> str:
+    import unicodedata
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", str(text or "")).casefold())
+
+
+def _split_search_terms(query: str) -> list[str]:
+    # Same AND + quoted-phrase semantics as Repertorium's reader search.
+    terms: list[str] = []
+    i = 0
+    text = str(query or "").strip()
+    while i < len(text):
+        if text[i].isspace():
+            i += 1
+            continue
+        if text[i] in ('"', "“", "”"):
+            quote = '"' if text[i] in ('"', "”") else "“"
+            j = i + 1
+            buf: list[str] = []
+            while j < len(text):
+                if text[j] in ('"', "”"):
+                    break
+                buf.append(text[j])
+                j += 1
+            value = "".join(buf).strip()
+            if value:
+                terms.append(value)
+            i = j + 1 if j < len(text) else j
+        else:
+            j = i
+            while j < len(text) and not text[j].isspace():
+                j += 1
+            terms.append(text[i:j])
+            i = j
+    seen: set[str] = set()
+    result: list[str] = []
+    for term in terms:
+        norm = _normalize_search_text(term)
+        if norm and norm not in seen:
+            seen.add(norm)
+            result.append(norm)
+    return result
+
+
+_DOCUMENT_CACHE: dict[tuple[str, str, str], tuple[float, list[dict[str, Any]]]] = {}
+
+
+def _list_all_documents(rt: dict[str, Any], fmt: str, status: str) -> list[dict[str, Any]]:
+    cache_key = (rt["base"], fmt, status)
+    now = time.time()
+    with _LOCK:
+        cached = _DOCUMENT_CACHE.get(cache_key)
+        if cached and now - cached[0] < 5.0:
+            return cached[1]
+    items: list[dict[str, Any]] = []
+    cursor = ""
+    for _ in range(30):
+        q: dict[str, Any] = {"limit": 100}
+        if fmt:
+            q["format"] = fmt
+        if status:
+            q["status"] = status
+        if cursor:
+            q["cursor"] = cursor
+        data = _json_request(rt, "/documents", q, timeout=8.0)
+        page = data.get("items") if isinstance(data, dict) else None
+        if not isinstance(page, list):
+            raise ApiError("Repertorium 资料目录响应无效", 502, "repertorium_bad_response")
+        items.extend(page)
+        if not data.get("has_more"):
+            break
+        cursor = str(data.get("next_cursor") or "")
+        if not cursor:
+            break
+    with _LOCK:
+        _DOCUMENT_CACHE[cache_key] = (time.time(), items)
+    return items
+
+
+def _augment_filename_search(result: Any, query: Any, rt: dict[str, Any]) -> Any:
+    """Repertorium indexes content only; add filename/title matches in Tabularium."""
+    if not isinstance(result, dict) or result.get("group_by") != "document":
+        return result
+    if _query_value(query, "cursor"):
+        return result
+    terms = _split_search_terms(_query_value(query, "q"))
+    if not terms:
+        return result
+    fmt = _query_value(query, "format")
+    status = _query_value(query, "status")
+    try:
+        docs = _list_all_documents(rt, fmt, status)
+    except ApiError:
+        return result
+    groups = result.get("groups")
+    if not isinstance(groups, list):
+        groups = []
+        result["groups"] = groups
+    existing = {str(g.get("document_id") or "") for g in groups if isinstance(g, dict)}
+    filename_groups: list[dict[str, Any]] = []
+    for doc in docs:
+        if not isinstance(doc, dict):
+            continue
+        doc_id = str(doc.get("document_id") or "")
+        if not doc_id or doc_id in existing:
+            continue
+        if fmt and str(doc.get("format") or "") != fmt:
+            continue
+        if status and str(doc.get("status") or "") != status:
+            continue
+        matches: list[dict[str, Any]] = []
+        for field, label in (("source_name", "文件名"), ("title", "标题")):
+            raw = str(doc.get(field) or "")
+            norm = _normalize_search_text(raw)
+            if raw and all(t in norm for t in terms):
+                matches.append({
+                    "kind": "filename" if field == "source_name" else "title",
+                    "label": label,
+                    "locator": {"kind": "document", "anchor": "", "block_id": ""},
+                    "snippet": raw,
+                    "matched_terms": [t for t in terms if t in norm],
+                })
+        if not matches:
+            continue
+        filename_groups.append({
+            "document_id": doc_id,
+            "version_id": str(doc.get("version_id") or ""),
+            "title": str(doc.get("title") or ""),
+            "filename": str(doc.get("source_name") or ""),
+            "format": str(doc.get("format") or ""),
+            "status": str(doc.get("status") or "ready"),
+            "warnings_count": int(doc.get("warnings_count") or 0),
+            "updated_at": doc.get("updated_at") or "",
+            "match_count": len(matches),
+            "shown_match_count": len(matches),
+            "has_more_matches": False,
+            "matches": matches,
+        })
+    if filename_groups:
+        # Filename matches are a useful entry point, especially when the name
+        # is not repeated in the document text. Keep content groups behind them.
+        result["groups"] = filename_groups + groups
+        try:
+            result["total"] = int(result.get("total") or 0) + len(filename_groups)
+        except (TypeError, ValueError):
+            result["total"] = len(result["groups"])
+    return result
+
+
 def proxy_json(endpoint: str, query: Any = None) -> Any:
     if not _allowed_proxy(endpoint):
         raise ApiError("不支持的资料接口", 404, "repertorium_endpoint")
     try:
         rt = _current_runtime()
-        return _json_request(rt, endpoint, query, timeout=8.0)
+        result = _json_request(rt, endpoint, query, timeout=8.0)
     except ApiError as exc:
         if exc.code == "repertorium_unauthorized":
             # Token may have rotated since the previous request; retry once.
             rt = _runtime(load_state()["runtime_path"])
-            return _json_request(rt, endpoint, query, timeout=8.0)
-        if exc.code in ("repertorium_unreachable", "repertorium_runtime_invalid") and _autostart_allowed():
+            result = _json_request(rt, endpoint, query, timeout=8.0)
+        elif exc.code in ("repertorium_unreachable", "repertorium_runtime_invalid") and _autostart_allowed():
             ensure_started()
-            return _json_request(_current_runtime(), endpoint, query, timeout=8.0)
-        raise
+            rt = _current_runtime()
+            result = _json_request(rt, endpoint, query, timeout=8.0)
+        else:
+            raise
+    if endpoint == "/search":
+        result = _augment_filename_search(result, query, rt)
+    return result
 
 
 def proxy_markdown(doc_id: str, query: Any) -> dict[str, Any]:

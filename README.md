@@ -51,7 +51,7 @@ Tabularium 是一个面向 Windows 的离线数据提取脚本编辑器：用 Ma
 - 收藏夹：搜索、标签、方向键选择；用系统默认 Chrome 配置打开，复用现有登录态
 - DBLINK 速查：`data/dblink.md` 手工维护，F1 按 Markdown 渲染；`Alt+D` 快速插入 `@dblink`
 - SQL 模板本地编辑：`data/sql-snippets.json`
-- 可选资料阅读（Repertorium）：按文件名归集的缩进搜索、固定资料库/目录、规范 Markdown 阅读、资料内跳转与本地阅读现场；默认关闭，不启动外部程序
+- 可选资料阅读（Repertorium）：按文件名归集、同时搜索正文和文件名的缩进搜索，固定资料库/目录、规范 Markdown 阅读、资料内跳转与本地阅读现场；默认关闭，不主动启动外部程序
 - Markdown / Mermaid 语法速查 `F1`
 
 ## 截图
@@ -105,7 +105,7 @@ Repertorium 是与 Tabularium 配套的可选本机分析台，不是启动依�
 1. 先启动 Repertorium（它会写出 `repertorium-data/runtime.json`）。
 2. 在 Tabularium 按 `Ctrl+Shift+P` → **资料阅读：接入设置（Repertorium）**。
 3. 选择或填入 `runtime.json` 的路径；如果要自动联动，再手工选择 `Repertorium.exe` 程序路径。点「测试连接」，看到 Repertorium 版本、API 版本和资料数。
-4. 点「保存并启用」。之后按 `Alt+R` 进入资料阅读；`Alt+Q` 搜索资料，`Alt+O` 展开/收起阅读目录。
+4. 点「保存并启用」。之后按 `Alt+R` 进入资料阅读；`Alt+Q` 搜索正文和文件名，`Alt+O` 展开/收起阅读目录。
 
 启用后默认勾选「自动联动启动 Repertorium」：在接入设置中手工选择 `Repertorium.exe` 程序路径；进入资料库时若服务未运行，Tabularium 只会启动这个路径，并用 `--data-dir "<runtime.json 所在目录>" --no-browser` 保持同一资料库，等健康检查通过后自动重连。可在接入设置取消勾选，取消后需手动启动 Repertorium，再点资料库工具条的「重连」。Tabularium 不会自动搜索未知 exe、不会安装 Repertorium，也不会修改它的数据。
 
@@ -114,6 +114,8 @@ Repertorium 是与 Tabularium 配套的可选本机分析台，不是启动依�
 长资料（超过 5 万字）会自动启用块级屏外跳过布局、锚点索引和可取消的搜索请求；600 页级 DOC 若仍感到卡顿，请把对应资料交给开发会话做进一步分页/虚拟滚动验收。
 
 多字段表格（8 列及以上，例如 20 个字段的 ET）会自动启用「宽表」模式：阅读区取消 880px 上限并缩小左右留白，首列固定，列间距和最小列宽收紧，长单元格强制换行；表格可按住拖动横向查看，工具栏「宽表」按钮也可手动开启或关闭展宽。`Alt+O` 收起目录、专注或全屏可进一步增加可用宽度。
+
+`Alt+Q` 由 Repertorium 返回正文命中，再由 Tabularium 补充文件名/标题命中：即使正文没有出现关键词，也能按文件名找到资料；命中组排在前面，组内标「文件名/标题」并高亮关键词，点击直接打开。
 
 ### 从源码运行
 
@@ -148,7 +150,7 @@ powershell -ExecutionPolicy Bypass -File tools\build_exe.ps1
 | 收藏夹 | `Alt+B` |
 | 插入 DBLINK | `Alt+D` |
 | 资料阅读 / 返回脚本（需启用） | `Alt+R` |
-| 资料搜索（仅阅读模式） | `Alt+Q` |
+| 资料搜索：正文 + 文件名（仅阅读模式） | `Alt+Q` |
 | 展开 / 收起阅读目录（仅阅读模式） | `Alt+O` |
 | 查找当前资料（仅阅读模式） | `Ctrl+F` |
 | 语法速查 | `F1` |

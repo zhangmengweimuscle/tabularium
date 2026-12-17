@@ -2015,33 +2015,41 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.3',
-    release: '2026.12.17.56',
+    version: '0.8.4',
+    release: '2026.12.17.57',
     date: '2026.12.17',
-    title: '更新新闻：多字段宽表阅读模式（20 列级）',
-    summary: '0.8.3 给资料阅读加宽表模式：8 列及以上表格自动展宽阅读区、缩小列间距、首列固定，支持按住表格拖动横向查看；顶栏新增「宽表」按钮，也可手动展宽普通资料。',
+    title: '更新新闻：Alt+Q 搜索纳入文件名',
+    summary: '0.8.4 的 Alt+Q 全库搜索现在既搜 Repertorium 正文，也搜文件名（附带标题）：文件名命中单独成组、关键词高亮，点击直接打开该资料；不需要重建 Repertorium 索引。',
     sections: [
       {
-        title: '宽表阅读',
+        title: '搜索文件名',
         items: [
-          '打开含 8 列及以上表格的资料时自动启用宽表模式：正文栏取消 880px 上限，左右留白缩小，20 列字段能用更多屏幕宽度。',
-          '宽表首列固定（横向滚动时行标签/首字段始终可见），长单元格强制断词换行，列最小宽度与内边距收紧。',
-          '表格上方显示「宽表 · N 列」提示；可用工具栏「宽表」按钮手动展宽窄资料，也可在宽表上按住拖动代替拖滚动条。',
-          'Alt+O 收起目录、专注或全屏可进一步增加可用宽度；阅读区展宽不会影响原编辑器。'
+          '输入文件名中的关键词即可找到对应资料，即使正文中完全没有出现这些字。',
+          '支持多个关键词空格 AND、引号短语，大小写/全半角宽松匹配；同时纳入资料标题。',
+          '文件名/标题命中组显示在正文命中之前，组内标「文件名」或「标题」，关键词高亮，点击直接打开该版本。',
+          '沿用格式/状态筛选；带 cursor 的「加载更多文件」不会重复插入文件名组。'
         ]
       },
       {
-        title: '兼容',
+        title: '实现位置',
         items: [
-          '8 列以下普通表格仍按原来的舒适正文宽度显示，保留横向滚动容器和首列不固定。',
-          'Repertorium 的 Markdown 投影不变；展示层优化全部在 Tabularium。'
+          'Repertorium 索引不变；Tabularium 后端在搜索代理返回后补充目录中的文件名/标题匹配（目录短缓存 5 秒）。',
+          '异常时正文搜索结果仍返回，不因文件名补充失败而中断搜索。'
         ]
       }
     ],
-    note: '0.8.3 为本地内网测试包，未发布 GitHub release。多字段实际文件仍建议用真实 ET 样例验收列宽与首列冻结效果。'
+    note: '0.8.4 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.3',
+      date: '2026.12.17',
+      title: '多字段宽表阅读模式',
+      items: [
+        '8 列及以上表格自动展宽阅读区、首列固定、列距收紧与拖动横滑。'
+      ]
+    },
     {
       version: '0.8.2',
       date: '2026.12.17',
@@ -9770,7 +9778,7 @@
     { group: '参考', title: '查找 / 替换', syntax: 'Ctrl+F        打开查找 / 收起替换\nEnter / F3    下一个\nShift+Enter / Shift+F3  上一个\nCtrl+H        查找 + 替换\nAa            区分大小写\n.*            正则模式\n$1 / $2       替换里的捕获组', note: '查找框和替换框同时显示；替换状态下再按 Ctrl+F 可收起替换框。正则可直接替换，例如查找 `(alpha)\\s+(\\d+)`、替换 `$2-$1`；也支持输入 /.../i 形式。', insertable: false },
     { group: '参考', title: '分屏预览 / 同步滚动', syntax: '状态栏「分屏」     源码 / 分屏切换\n状态栏「同步滚动」  开 / 关同步\n编辑区 ↔ 预览       双向按相对位置滚动', note: '默认开启。Mermaid 或图片高度变化时可能有少量偏差，可以点状态栏「同步滚动」关掉，回到只手动滚预览。', insertable: false },
     { group: '参考', title: '应用快捷键', syntax: 'Ctrl+S        保存\nCtrl+P        快速打开\nCtrl+F / Ctrl+H  查找 / 替换\nCtrl+Shift+F  全工作区搜索\nAlt+/         智能联想（语法 / 本地 / 表 / 字段）\nCtrl+Space    同上\nCtrl+Shift+L  选中所有相同词\nCtrl+Tab / Ctrl+Shift+Tab  下一个 / 上一个文档\nAlt+PageDown / Alt+PageUp  备用切文档\nCtrl+Enter / Ctrl+Shift+Enter  下方 / 上方插入行\nAlt+B         收藏夹\nAlt+D         插入 DBLINK\nAlt+R         资料阅读 / 返回脚本（需启用）\nAlt+Q         资料搜索（仅阅读模式）\nAlt+O         展开 / 收起阅读目录（仅阅读模式）\nShift+滚轮    标签横向滚动\nCtrl+D        复制当前行 / 选区\nCtrl+L        删除当前行（或 Ctrl+Shift+K）\nCtrl+Shift+↑/↓ 上移 / 下移当前行\nShift+Alt+←/→/↑/↓ 列选择\nEsc           退出列选择；阅读搜索内关闭搜索\nCtrl+F2       当前行打点 / 取消\nF2 / Shift+F2 下一 / 上一书签\nF1            本速查', note: '编辑器缩进固定 4 个空格：Tab 插入 4 空格，Shift+Tab 退 4 格。双击或选中一个词时，全文相同词会自动高亮；按 Ctrl+Shift+L 再选中全部相同词。Ctrl+Tab 在 Chrome 被浏览器占用时，用 Alt+PageDown / Alt+PageUp。Ctrl+Shift+P 命令面板支持英文关键字（save、find、split editor、next tab 等）。标签页多了以后，把鼠标放在顶部标签栏上直接滚轮 / Shift+滚轮即可横向滚动，两端会出现左右箭头。Alt+/ 打开带输入框的智能联想：语法在最前，本地标识符其次，表名和字段最后；输入 FH 19 可匹配 FHXXXXXXXX19。Ctrl+W 被 Chrome 保留，关标签请用 Alt+W。Ctrl+D 以前是 CodeMirror 默认的删除行，已改成更常用的复制当前行；删除行用 Ctrl+L。点行号（或左侧圆点）可打点，只用于定位，不会执行代码。', insertable: false },
-    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json 和 Repertorium.exe → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         阅读搜索：按文件名归集，组内缩进命中\nCtrl+F        查找当前资料（↑↓ / Enter 跳转，Esc 关闭）\nAlt+O         展开 / 收起固定阅读目录\n工具栏「宽表」 展宽阅读区并固定首列（≥8 列表格自动开启）\nEsc           关闭阅读搜索 / 本文档查找，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，未启用不会自动启动或自动连接。启用并勾选「自动联动启动」后，使用资料库时若服务未运行，Tabularium 只启动设置中手工选择的 Repertorium.exe，并用 --data-dir 保持同一资料库，重新读取新端口/令牌；可在设置关闭或点资料库工具条「重连」。不自动搜索未知 exe。多字段宽表：8 列及以上自动展宽阅读区、首列固定、支持按住表格拖动横滑；20 列字段也可用宽表按钮/收起目录/全屏增加宽度。只保存 runtime.json 路径，不保存令牌。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
+    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json 和 Repertorium.exe → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         全库搜索：正文 + 文件名，按文件归集、组内缩进命中\nCtrl+F        查找当前资料（↑↓ / Enter 跳转，Esc 关闭）\nAlt+O         展开 / 收起固定阅读目录\n工具栏「宽表」 展宽阅读区并固定首列（≥8 列表格自动开启）\nEsc           关闭阅读搜索 / 本文档查找，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，未启用不会自动启动或自动连接。启用并勾选「自动联动启动」后，使用资料库时若服务未运行，Tabularium 只启动设置中手工选择的 Repertorium.exe，并用 --data-dir 保持同一资料库，重新读取新端口/令牌；可在设置关闭或点资料库工具条「重连」。不自动搜索未知 exe。Alt+Q 搜索正文由 Repertorium 提供，文件名/标题匹配由 Tabularium 补充，文件名命中可直接打开资料。多字段宽表：8 列及以上自动展宽阅读区、首列固定、支持按住表格拖动横滑；20 列字段也可用宽表按钮/收起目录/全屏增加宽度。只保存 runtime.json 路径，不保存令牌。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
   ];
 
   MD_HELP.push({
@@ -12908,7 +12916,7 @@
       rep.search.groups = more ? rep.search.groups.concat(groups) : groups;
       rep.search.cursor = data.next_cursor || null;
       rep.search.hasMore = !!data.has_more;
-      rep.search.total = Number(data.total) || rep.search.groups.length;
+      if (!more || !rep.search.total) rep.search.total = Number(data.total) || rep.search.groups.length;
       rep.search.loading = false;
       if (!more) {
         groups.forEach(function (g, i) {
