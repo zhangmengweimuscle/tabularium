@@ -2046,34 +2046,40 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.9',
-    release: '2026.12.18.62',
+    version: '0.8.10',
+    release: '2026.12.18.63',
     date: '2026.12.18',
-    title: '更新新闻：缩略图真正复用编辑器同一套引擎与内容密度',
-    summary: '0.8.9 把编辑器缩略图的成熟部分抽成共享函数，编辑器和资料阅读都调用 minimapPrepareSurface / minimapDrawTokenLine / minimapPlaceViewport；资料缩略图改为按正文渲染块的真实可读文字换行绘制，不再用稀疏的原始 Markdown 行，密度与编辑器一致，并补上主题切换即时重绘。',
+    title: '更新新闻：Alt+Q 格式筛选支持 MHTML 归档网页',
+    summary: '0.8.10 在资料搜索的格式筛选里加入 MHTML，匹配 Repertorium 0.2.3 的 format: "mhtml"；已实际打开 报销网页归档样例.mhtml，确认正文、内嵌图片、Alt+Q 和 Ctrl+F 正常。',
     sections: [
       {
-        title: '共享同一套引擎',
+        title: 'MHTML 搜索筛选',
         items: [
-          '抽出共享函数：画布几何/深色浅色底色（minimapPrepareSurface）、按 2 设备像素行高缩放绘制 token 文字（minimapDrawTokenLine）、视口框位置高度（minimapPlaceViewport）。',
-          '编辑器 CodeMirror 缩略图和资料阅读缩略图都调用这三个函数，不再各自维护一套画法。',
-          '编辑器继续用 CodeMirror token 着色；资料阅读按标题/段落/列表/表格/引用/代码块着色，使用同一套 MINIMAP_DARK/LIGHT 和字体。',
-          '主题切换时资料缩略图和编辑器缩略图一起即时重绘（applyTheme）。'
+          '资料搜索格式下拉新增「MHTML」（value=mhtml），与 Repertorium 0.2.3 返回的 format 一致；后端不改。',
+          'Alt+Q 选择 MHTML + 关键词可只返回 .mhtml 资料；格式筛选也会传给文件名/标题搜索结果。'
         ]
       },
       {
-        title: '内容密度对齐',
+        title: '样例实测',
         items: [
-          '资料缩略图改为从渲染后的正文提取真实可读文字：标题、段落自动换行、列表项、每行表格、引用、代码行、分隔线；不再画空 Markdown 锚点/语法行。',
-          '短文档按实际可视线数停在顶部空白；长文档按与编辑器相同的采样规则铺满，标题/高亮结构一眼可见。',
-          '保留逐帧跟随滚轮、点击/拖动/滚轮交互、窄屏隐藏；实测编辑器缩略图重构后 canvas 120×431、视口正常，资料缩略图 120×674、视口高度 32px。'
+          '打开样例库 报销网页归档样例.mhtml：标题、费用报销网页归档正文、报销类别与限额表格正常渲染。',
+          '内嵌图片（报销流程图、审批节点图）经 /api/repertorium/assets 代理加载成功。',
+          'Alt+Q 搜「银杏归档标记」返回该 MHTML 文件组；Ctrl+F 在本文档内命中并高亮。'
         ]
       }
     ],
-    note: '0.8.9 为本地内网测试包，未发布 GitHub release。'
+    note: '0.8.10 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.9',
+      date: '2026.12.18',
+      title: '缩略图共享编辑器引擎',
+      items: [
+        '编辑器与资料阅读共用画布几何、文字绘制与视口放置；资料缩略图密度对齐、主题即时重绘。'
+      ]
+    },
     {
       version: '0.8.8',
       date: '2026.12.18',
@@ -9890,7 +9896,7 @@
     { group: '参考', title: '查找 / 替换', syntax: 'Ctrl+F        打开查找 / 收起替换\nEnter / F3    下一个\nShift+Enter / Shift+F3  上一个\nCtrl+H        查找 + 替换\nAa            区分大小写\n.*            正则模式\n$1 / $2       替换里的捕获组', note: '查找框和替换框同时显示；替换状态下再按 Ctrl+F 可收起替换框。正则可直接替换，例如查找 `(alpha)\\s+(\\d+)`、替换 `$2-$1`；也支持输入 /.../i 形式。', insertable: false },
     { group: '参考', title: '分屏预览 / 同步滚动', syntax: '状态栏「分屏」     源码 / 分屏切换\n状态栏「同步滚动」  开 / 关同步\n编辑区 ↔ 预览       双向按相对位置滚动', note: '默认开启。Mermaid 或图片高度变化时可能有少量偏差，可以点状态栏「同步滚动」关掉，回到只手动滚预览。', insertable: false },
     { group: '参考', title: '应用快捷键', syntax: 'Ctrl+S        保存\nCtrl+P        快速打开\nCtrl+F / Ctrl+H  查找 / 替换\nCtrl+Shift+F  全工作区搜索\nAlt+/         智能联想（语法 / 本地 / 表 / 字段）\nCtrl+Space    同上\nCtrl+Shift+L  选中所有相同词\nCtrl+Tab / Ctrl+Shift+Tab  下一个 / 上一个文档\nAlt+PageDown / Alt+PageUp  备用切文档\nCtrl+Enter / Ctrl+Shift+Enter  下方 / 上方插入行\nAlt+B         收藏夹\nAlt+D         插入 DBLINK\nAlt+R         资料阅读 / 返回脚本（需启用）\nAlt+Q         资料搜索（仅阅读模式）\nAlt+O         展开 / 收起阅读目录（仅阅读模式）\nShift+滚轮    标签横向滚动\nCtrl+D        复制当前行 / 选区\nCtrl+L        删除当前行（或 Ctrl+Shift+K）\nCtrl+Shift+↑/↓ 上移 / 下移当前行\nShift+Alt+←/→/↑/↓ 列选择\nEsc           退出列选择；阅读搜索内关闭搜索\nCtrl+F2       当前行打点 / 取消\nF2 / Shift+F2 下一 / 上一书签\nF1            本速查', note: '编辑器缩进固定 4 个空格：Tab 插入 4 空格，Shift+Tab 退 4 格。双击或选中一个词时，全文相同词会自动高亮；按 Ctrl+Shift+L 再选中全部相同词。Ctrl+Tab 在 Chrome 被浏览器占用时，用 Alt+PageDown / Alt+PageUp。Ctrl+Shift+P 命令面板支持英文关键字（save、find、split editor、next tab 等）。标签页多了以后，把鼠标放在顶部标签栏上直接滚轮 / Shift+滚轮即可横向滚动，两端会出现左右箭头。Alt+/ 打开带输入框的智能联想：语法在最前，本地标识符其次，表名和字段最后；输入 FH 19 可匹配 FHXXXXXXXX19。Ctrl+W 被 Chrome 保留，关标签请用 Alt+W。Ctrl+D 以前是 CodeMirror 默认的删除行，已改成更常用的复制当前行；删除行用 Ctrl+L。点行号（或左侧圆点）可打点，只用于定位，不会执行代码。', insertable: false },
-    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json 和 Repertorium.exe → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         全库搜索：正文 + 文件名，按文件归集、组内缩进命中\nCtrl+F        查找当前资料（↑↓ / Enter 跳转，Esc 关闭）\nAlt+O         展开 / 收起固定阅读目录\n工具栏「宽表」 展宽阅读区并固定首列（≥8 列表格自动开启）\n正文行号/表格源行号/右侧缩略图：点击或按住缩略图跳转\nEsc           关闭阅读搜索 / 本文档查找，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，未启用不会自动启动或自动连接。启用并勾选「自动联动启动」后，使用资料库时若服务未运行，Tabularium 只启动设置中手工选择的 Repertorium.exe，并用 --data-dir 保持同一资料库，重新读取新端口/令牌；可在设置关闭或点资料库工具条「重连」。不自动搜索未知 exe。Alt+Q 搜索正文由 Repertorium 提供，文件名/标题匹配由 Tabularium 补充，文件名命中可直接打开资料。资料正文有块级行号；每张表格首列显示源行号并与 Alt+Q 表格定位对应；右侧缩略图可点击/拖动跳转。多字段宽表：8 列及以上自动展宽阅读区、首列固定、支持按住表格拖动横滑；20 列字段也可用宽表按钮/收起目录/全屏增加宽度。只保存 runtime.json 路径，不保存令牌。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
+    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json 和 Repertorium.exe → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         全库搜索：正文 + 文件名，按文件归集、组内缩进命中\n格式筛选含 MHTML（mhtml）；Ctrl+F 查找当前资料（↑↓ / Enter，Esc）\nAlt+O         展开 / 收起固定阅读目录\n工具栏「宽表」 展宽阅读区并固定首列（≥8 列表格自动开启）\n正文行号/表格源行号/右侧缩略图：点击或按住缩略图跳转\nEsc           关闭阅读搜索 / 本文档查找，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，未启用不会自动启动或自动连接。启用并勾选「自动联动启动」后，使用资料库时若服务未运行，Tabularium 只启动设置中手工选择的 Repertorium.exe，并用 --data-dir 保持同一资料库，重新读取新端口/令牌；可在设置关闭或点资料库工具条「重连」。不自动搜索未知 exe。Alt+Q 搜索正文由 Repertorium 提供，文件名/标题匹配由 Tabularium 补充，文件名命中可直接打开资料；格式筛选支持 MHTML。资料正文有块级行号；每张表格首列显示源行号并与 Alt+Q 表格定位对应；右侧缩略图可点击/拖动跳转。多字段宽表：8 列及以上自动展宽阅读区、首列固定、支持按住表格拖动横滑；20 列字段也可用宽表按钮/收起目录/全屏增加宽度。只保存 runtime.json 路径，不保存令牌。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
   ];
 
   MD_HELP.push({

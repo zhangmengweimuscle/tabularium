@@ -11,8 +11,8 @@ import sys
 
 APP_NAME = "Tabularium"
 APP_SUBTITLE = "提数归档台"
-VERSION = "0.8.9"
-RELEASE = "2026.12.18.62"
+VERSION = "0.8.10"
+RELEASE = "2026.12.18.63"
 
 
 def _base_dir() -> str:
