@@ -778,6 +778,76 @@
     }
   }
 
+  // Shared by the editor CodeMirror minimap and the reader Markdown minimap.
+  // Keeping geometry, palette, text drawing and viewport placement here makes
+  // the two panes look and behave the same instead of drifting apart.
+  function minimapPrepareSurface(wrap, canvas) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var width = Math.round(120 / dpr);
+    var height = Math.max(80, Math.floor(wrap.clientHeight));
+    canvas.width = Math.max(1, Math.floor(width * dpr));
+    canvas.height = Math.max(1, Math.floor(height * dpr));
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    wrap.style.width = width + 'px';
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    var colors = resolvedTheme() === 'dark' ? MINIMAP_DARK : MINIMAP_LIGHT;
+    ctx.fillStyle = colors.bg;
+    ctx.fillRect(0, 0, width, height);
+    return { ctx: ctx, dpr: dpr, width: width, height: height, colors: colors };
+  }
+
+  function minimapDrawTokenLine(ctx, tokens, y, width, maxWidth, colorFor, measuredLineWidth) {
+    if (!tokens || !tokens.length) return;
+    var full = '';
+    for (var i = 0; i < tokens.length; i++) full += String(tokens[i].text || '');
+    if (!full.trim()) return;
+    var lineWidth = measuredLineWidth == null ? ctx.measureText(full).width : measuredLineWidth;
+    var target = Math.min(width, width * lineWidth / Math.max(1, maxWidth));
+    if (target <= 0) return;
+    var naturalTotal = 0;
+    for (var n = 0; n < tokens.length; n++) naturalTotal += ctx.measureText(String(tokens[n].text || '')).width;
+    if (naturalTotal <= 0) return;
+    var scale = target / naturalTotal;
+    var x = 0;
+    for (var t = 0; t < tokens.length; t++) {
+      var token = tokens[t], text = String(token.text || '');
+      if (!text) continue;
+      var advance = ctx.measureText(text).width * scale;
+      if (text.trim()) {
+        var natural = ctx.measureText(text).width;
+        if (natural > 0 && advance > 0) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(advance / natural, 1);
+          ctx.fillStyle = colorFor(token) || ctx.fillStyle;
+          ctx.globalAlpha = token.alpha == null ? (token.type ? 1 : 0.72) : token.alpha;
+          ctx.fillText(text, 0, 0);
+          ctx.restore();
+        }
+      }
+      x += advance;
+      if (x >= width) break;
+    }
+  }
+
+  function minimapPlaceViewport(view, height, contentHeight, totalLines, lineHeight, first, last) {
+    height = Math.max(1, height);
+    contentHeight = Math.min(height, contentHeight || height);
+    totalLines = Math.max(1, totalLines || 1);
+    lineHeight = lineHeight || 2.05;
+    first = Math.max(0, Math.min(totalLines - 1, first));
+    last = Math.max(first, Math.min(totalLines - 1, last));
+    var top = first * lineHeight;
+    var viewHeight = Math.min(contentHeight, Math.max(8, (last - first + 1) * lineHeight));
+    if (top + viewHeight > contentHeight) top = Math.max(0, contentHeight - viewHeight);
+    view.style.top = top + 'px';
+    view.style.height = viewHeight + 'px';
+  }
+
   function renderMinimap() {
     state.minimapTimer = null;
     if (state.editorSplit) return;
@@ -788,23 +858,12 @@
     var wrap = state.minimapWrap;
     var canvas = state.minimapCanvas;
     if (!wrap || !canvas) return;
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var width = Math.round(120 / dpr);
-    var height = Math.max(80, Math.floor(wrap.clientHeight));
-    canvas.width = Math.max(1, Math.floor(width * dpr));
-    canvas.height = Math.max(1, Math.floor(height * dpr));
-    canvas.style.width = width + 'px';
-    canvas.style.height = height + 'px';
-    wrap.style.width = width + 'px';
+    var surface = minimapPrepareSurface(wrap, canvas);
+    if (!surface) return;
+    var dpr = surface.dpr, width = surface.width, height = surface.height;
+    var ctx = surface.ctx, colors = surface.colors;
     var host = document.getElementById('editor-host');
     if (host) host.style.setProperty('--mini-w', width + 'px');
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    var colors = resolvedTheme() === 'dark' ? MINIMAP_DARK : MINIMAP_LIGHT;
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(0, 0, width, height);
     var editorEl = state.cm.getWrapperElement();
     var linesEl = state.cm.getScrollerElement().querySelector('.CodeMirror-lines');
     var editorCss = getComputedStyle(editorEl);
@@ -839,35 +898,9 @@
       var tokens = state.cm.getLineTokens ? state.cm.getLineTokens(lineNo) : [];
       if (!tokens.length) tokens = [{ string: line, type: null }];
       var lineWidth = state.minimapMeasureCtx.measureText(line).width;
-      var target = Math.min(width, width * lineWidth / editorTextWidth);
-      if (target <= 0) return;
-      var naturalTotal = 0;
-      for (var n = 0; n < tokens.length; n++) {
-        naturalTotal += ctx.measureText(String(tokens[n].string || '')).width;
-      }
-      if (naturalTotal <= 0) return;
-      var scale = target / naturalTotal;
-      var x = 0;
-      for (var t = 0; t < tokens.length; t++) {
-        var token = tokens[t];
-        var text = String(token.string || '');
-        if (!text) continue;
-        var advance = ctx.measureText(text).width * scale;
-        if (text.trim()) {
-          var natural = ctx.measureText(text).width;
-          if (natural > 0 && advance > 0) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.scale(advance / natural, 1);
-            ctx.fillStyle = minimapTokenColor(token.type, colors);
-            ctx.globalAlpha = token.type ? 1 : 0.72;
-            ctx.fillText(text, 0, 0);
-            ctx.restore();
-          }
-        }
-        x += advance;
-        if (x >= width) break;
-      }
+      var miniTokens = tokens.map(function (token) { return { text: String(token.string || ''), type: token.type }; });
+      minimapDrawTokenLine(ctx, miniTokens, y, width, editorTextWidth,
+        function (token) { return minimapTokenColor(token.type, colors); }, lineWidth);
     };
     if (sampled) {
       var ratio = total / rows;
@@ -941,11 +974,7 @@
     var last = state.cm.lineAtHeight(info.top + info.clientHeight, 'local');
     first = Math.max(0, Math.min(totalLines - 1, first));
     last = Math.max(first, Math.min(totalLines - 1, last));
-    var top = first * lineHeight;
-    var viewHeight = Math.min(contentHeight, Math.max(8, (last - first + 1) * lineHeight));
-    if (top + viewHeight > contentHeight) top = Math.max(0, contentHeight - viewHeight);
-    state.minimapView.style.top = top + 'px';
-    state.minimapView.style.height = viewHeight + 'px';
+    minimapPlaceViewport(state.minimapView, height, contentHeight, totalLines, lineHeight, first, last);
   }
 
   function applyColumnSelectionRanges(start, current) {
@@ -1905,6 +1934,7 @@
     var btn = $('#theme-btn');
     if (btn) btn.innerHTML = icon(t === 'dark' ? 'sun' : 'moon');
     scheduleMinimapRender();
+    if (repState().active) requestAnimationFrame(function () { repRenderReaderMinimap(); });
     if (state.cm && state.view === 'split') schedulePreview();
   }
 
@@ -2016,33 +2046,42 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.8',
-    release: '2026.12.18.61',
+    version: '0.8.9',
+    release: '2026.12.18.62',
     date: '2026.12.18',
-    title: '更新新闻：缩略图视口改为逐帧跟随滚轮，不再延迟',
-    summary: '0.8.8 修正资料缩略图视口更新时机：正文滚动/滚轮时用 requestAnimationFrame 逐帧更新视口框，不再等 160ms 状态防抖才移动；滚轮在正文或缩略图上都能立即同步。',
+    title: '更新新闻：缩略图真正复用编辑器同一套引擎与内容密度',
+    summary: '0.8.9 把编辑器缩略图的成熟部分抽成共享函数，编辑器和资料阅读都调用 minimapPrepareSurface / minimapDrawTokenLine / minimapPlaceViewport；资料缩略图改为按正文渲染块的真实可读文字换行绘制，不再用稀疏的原始 Markdown 行，密度与编辑器一致，并补上主题切换即时重绘。',
     sections: [
       {
-        title: '延迟原因与修正',
+        title: '共享同一套引擎',
         items: [
-          '原因：之前缩略图视口跟正文滚动共用了 160ms 的防抖计时器，滚轮停下后视口才动；长文档还会感觉更慢。',
-          '新增 repScheduleMinimapView：每次 scroll 事件立即排一帧 requestAnimationFrame 更新视口；状态持久化、目录高亮仍保留原来的防抖。',
-          '缩略图上的滚轮事件也走逐帧调度，不再直接累积多次同步布局。',
-          '实测：正文 scrollTop 从 0 到 300 后 40ms 内视口 top 0→28px；缩略图滚轮 180px 后 40ms 内 top 0→16px（修复前 160ms 后才动）。'
+          '抽出共享函数：画布几何/深色浅色底色（minimapPrepareSurface）、按 2 设备像素行高缩放绘制 token 文字（minimapDrawTokenLine）、视口框位置高度（minimapPlaceViewport）。',
+          '编辑器 CodeMirror 缩略图和资料阅读缩略图都调用这三个函数，不再各自维护一套画法。',
+          '编辑器继续用 CodeMirror token 着色；资料阅读按标题/段落/列表/表格/引用/代码块着色，使用同一套 MINIMAP_DARK/LIGHT 和字体。',
+          '主题切换时资料缩略图和编辑器缩略图一起即时重绘（applyTheme）。'
         ]
       },
       {
-        title: '保留',
+        title: '内容密度对齐',
         items: [
-          '沿用编辑器同款缩略图：真实文字行、120 设备像素宽、2 设备像素行高、相同配色与视口框。',
-          '点击/拖动缩略图、滚轮滚动、正文行号、表格源行号保持不变。'
+          '资料缩略图改为从渲染后的正文提取真实可读文字：标题、段落自动换行、列表项、每行表格、引用、代码行、分隔线；不再画空 Markdown 锚点/语法行。',
+          '短文档按实际可视线数停在顶部空白；长文档按与编辑器相同的采样规则铺满，标题/高亮结构一眼可见。',
+          '保留逐帧跟随滚轮、点击/拖动/滚轮交互、窄屏隐藏；实测编辑器缩略图重构后 canvas 120×431、视口正常，资料缩略图 120×674、视口高度 32px。'
         ]
       }
     ],
-    note: '0.8.8 为本地内网测试包，未发布 GitHub release。'
+    note: '0.8.9 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.8',
+      date: '2026.12.18',
+      title: '缩略图视口逐帧跟随滚轮',
+      items: [
+        '用 requestAnimationFrame 更新视口，消除 160ms 延迟。'
+      ]
+    },
     {
       version: '0.8.7',
       date: '2026.12.18',
@@ -12488,32 +12527,60 @@
     }
   }
 
+  function repMinimapVisualLines(article) {
+    var out = [];
+    var add = function (text, key, alpha, chunk) {
+      var value = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!value) return;
+      chunk = chunk || 76;
+      for (var p = 0; p < value.length; p += chunk) out.push({ text: value.slice(p, p + chunk), key: key, alpha: alpha == null ? 0.72 : alpha });
+    };
+    Array.prototype.forEach.call(article.children, function (el) {
+      if (!el || el.tagName === 'A' || el.classList.contains('reader-table-hint')) return;
+      var tag = el.tagName.toLowerCase();
+      if (!(el.textContent || '').trim() && !el.classList.contains('reader-table-block') && tag !== 'hr') return;
+      if (/^h[1-6]$/.test(tag)) {
+        add(el.textContent, 'heading', 1, 64);
+      } else if (tag === 'p') {
+        add(el.textContent, 'text', 0.72, 76);
+      } else if (tag === 'blockquote') {
+        add(el.textContent, 'quote', 0.72, 76);
+      } else if (tag === 'ul' || tag === 'ol') {
+        $$('li', el).forEach(function (li) {
+          var clone = li.cloneNode(true);
+          $$('ul,ol', clone).forEach(function (sub) { if (sub.parentNode) sub.parentNode.removeChild(sub); });
+          add(clone.textContent, 'list', 0.85, 72);
+        });
+      } else if (el.classList.contains('reader-table-block')) {
+        var table = el.querySelector('table');
+        if (table) {
+          Array.prototype.forEach.call(table.rows, function (row) {
+            var cells = [];
+            Array.prototype.forEach.call(row.cells, function (cell) { if (!cell.classList.contains('reader-rownum')) cells.push(cell.textContent); });
+            add(cells.join(' | '), 'table', 0.72, 88);
+          });
+        }
+      } else if (tag === 'pre') {
+        String(el.textContent || '').split('\n').forEach(function (line) { add(line, 'code', 0.85, 88); });
+      } else if (tag === 'hr') {
+        add('────────────────', 'hr', 0.7, 88);
+      }
+    });
+    return out;
+  }
+
   function repRenderReaderMinimap() {
     var rep = repState();
     if (!rep.active) return;
     var article = $('#reader-article'), mini = $('#reader-minimap'), canvas = $('#reader-minimap-canvas');
     if (!article || !mini || !canvas || article.classList.contains('hidden') || mini.classList.contains('hidden')) return;
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    // Same geometry as the editor minimap: 120 device pixels wide, 2 device
-    // pixels per row, real glyphs scaled to the pane width, not abstract bars.
-    var width = Math.round(120 / dpr);
-    var height = Math.max(80, Math.floor(mini.clientHeight));
-    canvas.width = Math.max(1, Math.floor(width * dpr));
-    canvas.height = Math.max(1, Math.floor(height * dpr));
-    canvas.style.width = width + 'px';
-    canvas.style.height = height + 'px';
-    mini.style.width = width + 'px';
+    var surface = minimapPrepareSurface(mini, canvas);
+    if (!surface) return;
+    var dpr = surface.dpr, width = surface.width, height = surface.height;
+    var ctx = surface.ctx, colors = surface.colors;
     var ws = $('#reader-workspace');
     if (ws) ws.style.setProperty('--reader-mini-w', width + 'px');
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    var colors = resolvedTheme() === 'dark' ? MINIMAP_DARK : MINIMAP_LIGHT;
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(0, 0, width, height);
-    var source = String(rep.minimapMarkdown || (rep.currentDoc && rep.currentDoc.markdown) || '').replace(/\r/g, '');
-    var lines = source.split('\n');
+    var lines = repMinimapVisualLines(article);
     var total = lines.length;
     rep.minimapLines = total;
     if (!total) {
@@ -12530,47 +12597,29 @@
     rep.minimapContentHeight = contentHeight;
     ctx.font = '400 ' + fontPx + 'px "Cascadia Mono", Consolas, "Microsoft YaHei", monospace';
     ctx.textBaseline = 'top';
-    var cleanMiniLine = function (raw) {
-      return String(raw || '').replace(/^<a\s+id=.*$/i, '').replace(/<br\s*\/?>/gi, ' ')
-        .replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
-    };
     var entries = [];
     if (sampled) {
       var ratio = total / rows;
       for (var row = 0; row < rows; row++) {
         var lineNo = row === 0 ? 0 : (row === rows - 1 ? total - 1 : Math.round(row * ratio + ratio / 2));
-        entries.push({ text: cleanMiniLine(lines[lineNo]) });
+        entries.push(lines[lineNo]);
       }
     } else {
-      for (var li = 0; li < total; li++) entries.push({ text: cleanMiniLine(lines[li]) });
+      entries = lines;
     }
     var maxWidth = 160;
     entries.forEach(function (e) { if (e.text.trim()) maxWidth = Math.max(maxWidth, ctx.measureText(e.text).width); });
-    var miniColor = function (raw) {
-      var s = String(raw || '').trim();
-      if (!s) return '';
-      if (/^#{1,6}\s/.test(s)) return colors.heading;
-      if (/^```/.test(s)) return colors.code;
-      if (/^>/.test(s)) return colors.quote;
-      if (/^\s*[-*+]\s|^\s*\d+[.)]\s/.test(s)) return colors.list;
-      if (/^\|/.test(s)) return colors.attribute || colors.number;
-      if (/^---+$/.test(s)) return colors.hr;
-      if (/^<!--/.test(s)) return colors.comment;
+    var colorFor = function (token) {
+      if (token.key === 'heading') return colors.heading;
+      if (token.key === 'quote') return colors.quote;
+      if (token.key === 'list') return colors.list;
+      if (token.key === 'table') return colors.attribute || colors.number;
+      if (token.key === 'code') return colors.code;
+      if (token.key === 'hr') return colors.hr;
       return colors.text;
     };
     entries.forEach(function (e, row) {
-      if (!e.text.trim()) return;
-      var natural = ctx.measureText(e.text).width;
-      if (natural <= 0) return;
-      var target = Math.min(width, width * natural / maxWidth);
-      if (target <= 0) return;
-      ctx.save();
-      ctx.translate(0, row * lineHeight);
-      ctx.scale(target / natural, 1);
-      ctx.fillStyle = miniColor(e.text) || colors.text;
-      ctx.globalAlpha = /^#{1,6}\s/.test(e.text.trim()) ? 1 : 0.72;
-      ctx.fillText(e.text, 0, 0);
-      ctx.restore();
+      minimapDrawTokenLine(ctx, [e], row * lineHeight, width, maxWidth, colorFor);
     });
     ctx.globalAlpha = 1;
     repUpdateMinimapView();
@@ -12599,11 +12648,7 @@
     var bottomRatio = Math.max(0, Math.min(1, (main.scrollTop + main.clientHeight) / scrollHeight));
     var first = Math.max(0, Math.min(totalLines - 1, Math.floor(topRatio * totalLines)));
     var last = Math.max(first, Math.min(totalLines - 1, Math.ceil(bottomRatio * totalLines) - 1));
-    var top = first * lineHeight;
-    var viewHeight = Math.min(contentHeight, Math.max(8, (last - first + 1) * lineHeight));
-    if (top + viewHeight > contentHeight) top = Math.max(0, contentHeight - viewHeight);
-    view.style.top = top + 'px';
-    view.style.height = viewHeight + 'px';
+    minimapPlaceViewport(view, height, contentHeight, totalLines, lineHeight, first, last);
   }
 
   function repApplyWide(on) {

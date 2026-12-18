@@ -123,6 +123,8 @@ Repertorium 是与 Tabularium 配套的可选本机分析台，不是启动依�
 
 缩略图视口用 `requestAnimationFrame` 逐帧跟随正文滚动/滚轮，不再等待 160ms 的阅读状态防抖；拖动缩略图滑块、正文滚轮和缩略图上的滚轮都会立即同步视口框。
 
+资料缩略图和编辑器缩略图现在真正共用同一套实现：`minimapPrepareSurface`（120 设备像素宽/2 设备像素行高/深色浅色底色）、`minimapDrawTokenLine`（真实文字按宽度缩放着色）、`minimapPlaceViewport`（可见行视口框）。资料侧内容来自渲染后正文的真实文字行（标题、自动换行的段落、列表项、表格行、代码行），不再是稀疏的原始 Markdown 行；主题切换后两处缩略图同步重绘。
+
 ### 从源码运行
 
 ```powershell
