@@ -2016,41 +2016,41 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.6',
-    release: '2026.12.18.59',
+    version: '0.8.7',
+    release: '2026.12.18.60',
     date: '2026.12.18',
-    title: '更新新闻：资料正文行号、表格源行号与右侧缩略图',
-    summary: '0.8.6 给资料阅读正文加了像编辑器一样的行号栏，并在右侧增加缩略图滑动条：可点击或拖动跳到全文任意位置。所有表格新增「源行号」首列，ET/XLSX 表格预览的行号与 Alt+Q 的源行号一致，定位更直接。',
+    title: '更新新闻：资料缩略图改成和编辑器同一套画法',
+    summary: '0.8.7 重做资料阅读右侧缩略图：不再画抽象色块，改用和编辑器相同的缩略图引擎——真实文字行、2 设备像素行高、120 设备像素宽、同一套深色/浅色背景与着色、显示实际可读行和当前视口框，并支持点击/拖动/滚轮跳转。',
     sections: [
       {
-        title: '正文行号',
+        title: '缩略图对齐编辑器',
         items: [
-          '资料阅读正文左侧增加块级行号栏，标题、段落、列表、代码块、表格等按出现顺序编号。',
-          '行号不占用正文选择文字，不参与查找替换和复制；宽表模式、专注、全屏均保留。',
-          '宽表首列固定逻辑适配新行号列：行号列固定，原来的第一个字段也继续固定。'
+          '使用资料 Markdown 的真实文字行绘制缩略图（标题、列表、表格、引用、代码行分别着色），和编辑器 CodeMirror 缩略图一样能看出内容。',
+          '同一几何：120 设备像素宽、2 设备像素行高、相同字体、相同深色/浅色底色和视口框样式；短文档只画实际行数，不在空白处硬拉满。',
+          '按可见行计算视口框（不是按整页比例放大），点击/按住拖动居中跳转，缩略图上滚轮滚动正文；窄屏（≤900px）和编辑器一样隐藏。',
+          '正文右侧预留宽度跟随实际缩略图宽度，宽表/专注/全屏不重叠。'
         ]
       },
       {
-        title: '缩略图滑动条',
+        title: '保留 0.8.6 的正文行号与表格源行号',
         items: [
-          '正文右侧新增资料缩略图：用细条概览全文结构、标题更亮；当前视口用透明框标出。',
-          '点击缩略图跳到对应位置，按住拖动可连续滑动；滚动正文时视口框同步移动。',
-          '搜索面板、空态、错误态自动隐藏缩略图；关闭搜索、重新打开资料恢复。'
-        ]
-      },
-      {
-        title: '表格源行号',
-        items: [
-          '每张表格新增首列「源行号」，默认从 1 开始；资料加载后读取表格元数据里的 origin_row 校正。',
-          '例如 阅读样例说明.md 的表格行号为 1、2、3、4，与 Alt+Q 表格定位的源行号对应。',
-          '实测：正文 16 个编号块；缩略图视口滚动/点击 75% 位置定位正确（ratio≈0.749）。'
+          '资料正文左侧块级行号、表格首列源行号（origin_row 校正）继续保留。',
+          '实测：缩略图宽 120px、高 674px，视口 68px；滚动到 50% 视口 top 60px；深色/浅色画布与编辑器一致。'
         ]
       }
     ],
-    note: '0.8.6 为本地内网测试包，未发布 GitHub release。'
+    note: '0.8.7 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.6',
+      date: '2026.12.18',
+      title: '正文行号、表格源行号与初版缩略图',
+      items: [
+        '正文左侧块级行号、表格首列源行号；右侧缩略图（0.8.7 重做为编辑器同款）。'
+      ]
+    },
     {
       version: '0.8.5',
       date: '2026.12.18',
@@ -11969,6 +11969,7 @@
         active: false, lib: { items: [], cursor: null, hasMore: false, loaded: false, filter: '' },
         current: null, currentDoc: null, librarySeq: 0, docSeq: 0, searchSeq: 0,
         anchorMap: {}, searchController: null, wide: false,
+        minimapMarkdown: '', minimapLineHeight: 2.05, minimapContentHeight: 0, minimapLines: 0,
         search: { groups: [], hasMore: false, cursor: null, total: 0, loading: false, ran: false },
         saveTimer: 0, scrollTimer: 0, bound: false
       };
@@ -12128,8 +12129,10 @@
         var mainNow = $('#reader-main');
         if (!mainNow) return;
         var rect = mini.getBoundingClientRect();
-        var ratio = Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, rect.height)));
-        mainNow.scrollTop = ratio * Math.max(0, mainNow.scrollHeight - mainNow.clientHeight);
+        var contentHeight = repState().minimapContentHeight || rect.height;
+        var ratio = Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, contentHeight)));
+        var maxScroll = Math.max(0, mainNow.scrollHeight - mainNow.clientHeight);
+        mainNow.scrollTop = Math.max(0, Math.min(maxScroll, ratio * mainNow.scrollHeight - mainNow.clientHeight / 2));
         repUpdateMinimapView();
       };
       mini.addEventListener('mousedown', function (ev) {
@@ -12144,6 +12147,13 @@
         document.addEventListener('mousemove', onMiniMove);
         document.addEventListener('mouseup', onMiniUp);
       });
+      mini.addEventListener('wheel', function (ev) {
+        ev.preventDefault();
+        var mainNow = $('#reader-main');
+        if (!mainNow) return;
+        mainNow.scrollTop += ev.deltaY;
+        repUpdateMinimapView();
+      }, { passive: false });
       var miniResizeTimer = 0;
       window.addEventListener('resize', function () {
         if (!repState().active) return;
@@ -12467,69 +12477,91 @@
     }
   }
 
-  function repMinimapBlocks(article) {
-    var blocks = [];
-    Array.prototype.forEach.call(article.children, function (el) {
-      if (!el || el.tagName === 'A' || el.classList.contains('reader-table-hint')) return;
-      if (!(el.textContent || '').trim() && !(el.matches && el.matches('.reader-table-block,hr,pre,img'))) return;
-      var tag = el.tagName.toLowerCase();
-      var weight = 12, kind = tag;
-      if (el.classList.contains('reader-table-block')) {
-        var table = el.querySelector('table');
-        weight = Math.max(10, (table ? table.rows.length : 3) * 7);
-        kind = 'table';
-      } else if (/^h[1-6]$/.test(tag)) {
-        weight = tag === 'h1' ? 24 : tag === 'h2' ? 20 : tag === 'h3' ? 18 : 15;
-        kind = 'heading';
-      } else if (tag === 'p' || tag === 'blockquote') {
-        weight = Math.max(10, Math.min(180, (el.textContent || '').length / 68 * 16));
-      } else if (tag === 'ul' || tag === 'ol') {
-        weight = Math.max(12, el.querySelectorAll(':scope > li').length * 13);
-        kind = 'list';
-      } else if (tag === 'pre') {
-        weight = Math.max(14, Math.min(220, (el.textContent || '').split('\n').length * 9));
-        kind = 'pre';
-      } else if (tag === 'hr') {
-        weight = 10;
-        kind = 'hr';
-      }
-      blocks.push({ w: weight, k: kind });
-    });
-    return blocks;
-  }
-
   function repRenderReaderMinimap() {
     var rep = repState();
     if (!rep.active) return;
     var article = $('#reader-article'), mini = $('#reader-minimap'), canvas = $('#reader-minimap-canvas');
     if (!article || !mini || !canvas || article.classList.contains('hidden') || mini.classList.contains('hidden')) return;
-    var cw = mini.clientWidth, ch = mini.clientHeight;
-    if (cw < 4 || ch < 4) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
-    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    // Same geometry as the editor minimap: 120 device pixels wide, 2 device
+    // pixels per row, real glyphs scaled to the pane width, not abstract bars.
+    var width = Math.round(120 / dpr);
+    var height = Math.max(80, Math.floor(mini.clientHeight));
+    canvas.width = Math.max(1, Math.floor(width * dpr));
+    canvas.height = Math.max(1, Math.floor(height * dpr));
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    mini.style.width = width + 'px';
+    var ws = $('#reader-workspace');
+    if (ws) ws.style.setProperty('--reader-mini-w', width + 'px');
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, cw, ch);
-    var blocks = repMinimapBlocks(article);
-    var total = 0;
-    blocks.forEach(function (b) { total += b.w; });
-    if (!total) return;
-    var dark = resolvedTheme() === 'dark';
-    var usable = ch - 8;
-    var y = 0;
-    blocks.forEach(function (b) {
-      var rowH = b.w / total * usable;
-      var yy = 4 + y / total * usable;
-      var x = 3 + (b.k === 'list' ? 8 : b.k === 'table' ? 3 : b.k === 'heading' ? 0 : 4);
-      var w = Math.max(2, cw - x - (b.k === 'heading' ? 4 : 7));
-      ctx.fillStyle = b.k === 'heading'
-        ? (dark ? 'rgba(225,155,100,.72)' : 'rgba(170,95,45,.65)')
-        : (dark ? 'rgba(205,195,180,.30)' : 'rgba(95,88,78,.30)');
-      ctx.fillRect(x, yy, w, Math.max(1, Math.min(rowH - .8, 3)));
-      y += b.w;
+    ctx.clearRect(0, 0, width, height);
+    var colors = resolvedTheme() === 'dark' ? MINIMAP_DARK : MINIMAP_LIGHT;
+    ctx.fillStyle = colors.bg;
+    ctx.fillRect(0, 0, width, height);
+    var source = String(rep.minimapMarkdown || (rep.currentDoc && rep.currentDoc.markdown) || '').replace(/\r/g, '');
+    var lines = source.split('\n');
+    var total = lines.length;
+    rep.minimapLines = total;
+    if (!total) {
+      rep.minimapContentHeight = 0;
+      repUpdateMinimapView();
+      return;
+    }
+    var lineHeight = 2 / dpr;
+    var fontPx = 2 / dpr;
+    var rows = Math.max(1, Math.floor(height / lineHeight));
+    var sampled = total > rows;
+    var contentHeight = sampled ? height : total * lineHeight;
+    rep.minimapLineHeight = contentHeight / total;
+    rep.minimapContentHeight = contentHeight;
+    ctx.font = '400 ' + fontPx + 'px "Cascadia Mono", Consolas, "Microsoft YaHei", monospace';
+    ctx.textBaseline = 'top';
+    var cleanMiniLine = function (raw) {
+      return String(raw || '').replace(/^<a\s+id=.*$/i, '').replace(/<br\s*\/?>/gi, ' ')
+        .replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+    };
+    var entries = [];
+    if (sampled) {
+      var ratio = total / rows;
+      for (var row = 0; row < rows; row++) {
+        var lineNo = row === 0 ? 0 : (row === rows - 1 ? total - 1 : Math.round(row * ratio + ratio / 2));
+        entries.push({ text: cleanMiniLine(lines[lineNo]) });
+      }
+    } else {
+      for (var li = 0; li < total; li++) entries.push({ text: cleanMiniLine(lines[li]) });
+    }
+    var maxWidth = 160;
+    entries.forEach(function (e) { if (e.text.trim()) maxWidth = Math.max(maxWidth, ctx.measureText(e.text).width); });
+    var miniColor = function (raw) {
+      var s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^#{1,6}\s/.test(s)) return colors.heading;
+      if (/^```/.test(s)) return colors.code;
+      if (/^>/.test(s)) return colors.quote;
+      if (/^\s*[-*+]\s|^\s*\d+[.)]\s/.test(s)) return colors.list;
+      if (/^\|/.test(s)) return colors.attribute || colors.number;
+      if (/^---+$/.test(s)) return colors.hr;
+      if (/^<!--/.test(s)) return colors.comment;
+      return colors.text;
+    };
+    entries.forEach(function (e, row) {
+      if (!e.text.trim()) return;
+      var natural = ctx.measureText(e.text).width;
+      if (natural <= 0) return;
+      var target = Math.min(width, width * natural / maxWidth);
+      if (target <= 0) return;
+      ctx.save();
+      ctx.translate(0, row * lineHeight);
+      ctx.scale(target / natural, 1);
+      ctx.fillStyle = miniColor(e.text) || colors.text;
+      ctx.globalAlpha = /^#{1,6}\s/.test(e.text.trim()) ? 1 : 0.72;
+      ctx.fillText(e.text, 0, 0);
+      ctx.restore();
     });
+    ctx.globalAlpha = 1;
     repUpdateMinimapView();
   }
 
@@ -12538,13 +12570,20 @@
     if (!rep.active) return;
     var main = $('#reader-main'), mini = $('#reader-minimap'), view = $('#reader-minimap-view');
     if (!main || !mini || !view || mini.classList.contains('hidden')) return;
+    var height = Math.max(1, mini.clientHeight);
+    var contentHeight = Math.min(height, rep.minimapContentHeight || height);
+    var totalLines = Math.max(1, rep.minimapLines || 1);
+    var lineHeight = rep.minimapLineHeight || 2.05;
     var scrollHeight = Math.max(1, main.scrollHeight);
-    var max = Math.max(1, scrollHeight - main.clientHeight);
-    var ratio = Math.max(0, Math.min(1, main.scrollTop / max));
-    var h = mini.clientHeight;
-    var vh = Math.max(22, Math.min(h, h * (main.clientHeight / scrollHeight)));
-    view.style.height = vh + 'px';
-    view.style.top = Math.max(0, Math.min(h - vh, ratio * (h - vh))) + 'px';
+    var topRatio = Math.max(0, Math.min(1, main.scrollTop / scrollHeight));
+    var bottomRatio = Math.max(0, Math.min(1, (main.scrollTop + main.clientHeight) / scrollHeight));
+    var first = Math.max(0, Math.min(totalLines - 1, Math.floor(topRatio * totalLines)));
+    var last = Math.max(first, Math.min(totalLines - 1, Math.ceil(bottomRatio * totalLines) - 1));
+    var top = first * lineHeight;
+    var viewHeight = Math.min(contentHeight, Math.max(8, (last - first + 1) * lineHeight));
+    if (top + viewHeight > contentHeight) top = Math.max(0, contentHeight - viewHeight);
+    view.style.top = top + 'px';
+    view.style.height = viewHeight + 'px';
   }
 
   function repApplyWide(on) {
@@ -13055,6 +13094,7 @@
     article.classList.toggle('reader-long', text.length > 50000);
     repNumberTableRows(article, null);
     repNumberArticleLines(article);
+    repState().minimapMarkdown = String(source || '');
     repShowReaderMinimap(true);
     requestAnimationFrame(function () { repRenderReaderMinimap(); });
     var repNow = repState();
