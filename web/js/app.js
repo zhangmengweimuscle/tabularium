@@ -72,6 +72,7 @@
     workspace: '',
     repertorium: null,
     readerReturn: null,
+    welcomeOverReader: false,
     mounts: [],
     recent: [],
     theme: 'system',
@@ -2015,33 +2016,40 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.4',
-    release: '2026.12.17.57',
-    date: '2026.12.17',
-    title: '更新新闻：Alt+Q 搜索纳入文件名',
-    summary: '0.8.4 的 Alt+Q 全库搜索现在既搜 Repertorium 正文，也搜文件名（附带标题）：文件名命中单独成组、关键词高亮，点击直接打开该资料；不需要重建 Repertorium 索引。',
+    version: '0.8.5',
+    release: '2026.12.18.58',
+    date: '2026.12.18',
+    title: '更新新闻：欢迎页与资料阅读改为互斥模式，不再分屏或一起关闭',
+    summary: '0.8.5 修正欢迎页和资料阅读的可见性：两者同一时刻只显示一个；从阅读打开欢迎只是暂存，关闭欢迎回到阅读；从欢迎打开阅读再关闭回到欢迎；关闭任意一个不会把另一个一起关掉。右上角资料阅读换成独立图标，不再和欢迎页共用书本图标。',
     sections: [
       {
-        title: '搜索文件名',
+        title: '视图关系',
         items: [
-          '输入文件名中的关键词即可找到对应资料，即使正文中完全没有出现这些字。',
-          '支持多个关键词空格 AND、引号短语，大小写/全半角宽松匹配；同时纳入资料标题。',
-          '文件名/标题命中组显示在正文命中之前，组内标「文件名」或「标题」，关键词高亮，点击直接打开该版本。',
-          '沿用格式/状态筛选；带 cursor 的「加载更多文件」不会重复插入文件名组。'
+          '欢迎页、编辑器、资料阅读互斥显示；打开任一视图会隐藏其他视图，不再出现上下分屏。',
+          '资料阅读 → 打开欢迎：欢迎全宽显示，阅读暂存；关闭欢迎（返回按钮或 Esc）恢复阅读现场。',
+          '欢迎 → 打开资料阅读：关闭阅读后回到欢迎；欢迎页按钮显示「返回资料阅读」时关闭只回阅读。',
+          '资料阅读打开欢迎后再关闭阅读：欢迎仍显示，不会被一起关闭；再关闭欢迎回到编辑器。'
         ]
       },
       {
-        title: '实现位置',
+        title: '图标',
         items: [
-          'Repertorium 索引不变；Tabularium 后端在搜索代理返回后补充目录中的文件名/标题匹配（目录短缓存 5 秒）。',
-          '异常时正文搜索结果仍返回，不因文件名补充失败而中断搜索。'
+          '资料阅读按钮使用新的「带书签的书」图标，欢迎/使用指南保留打开的书本图标，标题与 aria-label 仍区分。'
         ]
       }
     ],
-    note: '0.8.4 为本地内网测试包，未发布 GitHub release。'
+    note: '0.8.5 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.4',
+      date: '2026.12.17',
+      title: 'Alt+Q 搜索纳入文件名',
+      items: [
+        '文件名/标题命中排在正文命中前，关键词高亮，点击直接打开版本。'
+      ]
+    },
     {
       version: '0.8.3',
       date: '2026.12.17',
@@ -3142,7 +3150,10 @@
       : '选一个总目录，按年份和项目归档。命令面板、SQL 结构、即时渲染、双文件分屏、本地历史和回收站都在本机，不上传。';
     primary.textContent = hasWorkspace ? '新建项目文件夹' : '选择工作区';
     if (switchBtn) switchBtn.classList.toggle('hidden', !hasWorkspace);
-    if (backBtn) backBtn.classList.toggle('hidden', !activeTab());
+    if (backBtn) {
+      backBtn.classList.toggle('hidden', !activeTab() && !state.welcomeOverReader);
+      backBtn.textContent = state.welcomeOverReader ? '← 返回资料阅读' : '← 返回当前文件';
+    }
     if (stateLabel) {
       stateLabel.textContent = hasWorkspace ? '当前：' + baseName(state.workspace) : '还没有选择工作区';
     }
@@ -3158,6 +3169,13 @@
     if (wrap) wrap.scrollTop = 0;
   }
   function closeWelcomeGuide() {
+    var rep = repState();
+    if (rep.active && state.welcomeOverReader) {
+      showWelcome(false);
+      updatePinButton();
+      updateProjectChip();
+      return;
+    }
     if (!activeTab()) { updateWelcome(); return; }
     showWelcome(false);
     applyView(true);
@@ -4664,13 +4682,43 @@
   }
 
   function showWelcome(show) {
-    $('#welcome').classList.toggle('hidden', !show);
-    $('#editor-area').classList.toggle('hidden', show);
-    state.editorVisible = !show;
+    var welcome = $('#welcome'), editor = $('#editor-area'), ws = $('#reader-workspace');
+    var rep = repState();
     if (show) {
+      if (rep.active) {
+        state.welcomeOverReader = true;
+        if (ws) ws.classList.add('hidden');
+        document.body.classList.remove('reader-mode');
+      }
+      welcome.classList.remove('hidden');
+      editor.classList.add('hidden');
+      state.editorVisible = false;
       closeProjectPop();
       updateWelcome();
+      updatePinButton();
+      updateProjectChip();
+      return;
     }
+    if (state.welcomeOverReader && rep.active) {
+      state.welcomeOverReader = false;
+      welcome.classList.add('hidden');
+      editor.classList.add('hidden');
+      if (ws) ws.classList.remove('hidden');
+      document.body.classList.add('reader-mode');
+      state.editorVisible = false;
+      updateWelcome();
+      updatePinButton();
+      updateProjectChip();
+      var article = $('#reader-article');
+      if (article && !article.classList.contains('hidden')) setTimeout(function () {
+        try { article.focus({ preventScroll: true }); } catch (err) { article.focus(); }
+      }, 0);
+      return;
+    }
+    state.welcomeOverReader = false;
+    welcome.classList.add('hidden');
+    editor.classList.remove('hidden');
+    state.editorVisible = true;
     updatePinButton();
     updateProjectChip();
     if (!show && state.cm) {
@@ -11824,7 +11872,7 @@
         if (sqlMenu && !sqlMenu.classList.contains('hidden')) closeSqlMenu();
         else if (sideMenu && !sideMenu.classList.contains('hidden')) closeSideMenu();
         else if (!$('#modal-root').classList.contains('hidden')) cancelModal();
-        else if (!$('#welcome').classList.contains('hidden') && activeTab()) closeWelcomeGuide();
+        else if (!$('#welcome').classList.contains('hidden') && (activeTab() || state.welcomeOverReader)) closeWelcomeGuide();
       }
     });
 
@@ -12403,6 +12451,7 @@
       editorVisible: state.editorVisible, previewPath: state.previewPath
     };
     rep.active = true;
+    state.welcomeOverReader = false;
     var r = repReader();
     r.active = true;
     document.body.classList.add('reader-mode');
@@ -12429,6 +12478,24 @@
     repCloseFind();
     if (document.fullscreenElement && document.fullscreenElement.id === 'reader-workspace' && document.exitFullscreen) {
       try { document.exitFullscreen(); } catch (err) { /* ignore */ }
+    }
+    if (state.welcomeOverReader) {
+      // Closing the reader while Welcome is layered over it must leave Welcome open.
+      state.welcomeOverReader = false;
+      var wsOver = $('#reader-workspace');
+      if (wsOver) wsOver.classList.add('hidden');
+      var welcomeOver = $('#welcome'), editorOver = $('#editor-area');
+      if (welcomeOver) welcomeOver.classList.remove('hidden');
+      if (editorOver) editorOver.classList.add('hidden');
+      state.editorVisible = false;
+      rep.active = false;
+      document.body.classList.remove('reader-mode');
+      repReader().active = false;
+      repSaveReaderSoon();
+      updateWelcome();
+      updatePinButton();
+      updateProjectChip();
+      return;
     }
     var ws = $('#reader-workspace');
     if (ws) ws.classList.add('hidden');
