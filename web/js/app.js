@@ -2016,32 +2016,49 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.5',
-    release: '2026.12.18.58',
+    version: '0.8.6',
+    release: '2026.12.18.59',
     date: '2026.12.18',
-    title: '更新新闻：欢迎页与资料阅读改为互斥模式，不再分屏或一起关闭',
-    summary: '0.8.5 修正欢迎页和资料阅读的可见性：两者同一时刻只显示一个；从阅读打开欢迎只是暂存，关闭欢迎回到阅读；从欢迎打开阅读再关闭回到欢迎；关闭任意一个不会把另一个一起关掉。右上角资料阅读换成独立图标，不再和欢迎页共用书本图标。',
+    title: '更新新闻：资料正文行号、表格源行号与右侧缩略图',
+    summary: '0.8.6 给资料阅读正文加了像编辑器一样的行号栏，并在右侧增加缩略图滑动条：可点击或拖动跳到全文任意位置。所有表格新增「源行号」首列，ET/XLSX 表格预览的行号与 Alt+Q 的源行号一致，定位更直接。',
     sections: [
       {
-        title: '视图关系',
+        title: '正文行号',
         items: [
-          '欢迎页、编辑器、资料阅读互斥显示；打开任一视图会隐藏其他视图，不再出现上下分屏。',
-          '资料阅读 → 打开欢迎：欢迎全宽显示，阅读暂存；关闭欢迎（返回按钮或 Esc）恢复阅读现场。',
-          '欢迎 → 打开资料阅读：关闭阅读后回到欢迎；欢迎页按钮显示「返回资料阅读」时关闭只回阅读。',
-          '资料阅读打开欢迎后再关闭阅读：欢迎仍显示，不会被一起关闭；再关闭欢迎回到编辑器。'
+          '资料阅读正文左侧增加块级行号栏，标题、段落、列表、代码块、表格等按出现顺序编号。',
+          '行号不占用正文选择文字，不参与查找替换和复制；宽表模式、专注、全屏均保留。',
+          '宽表首列固定逻辑适配新行号列：行号列固定，原来的第一个字段也继续固定。'
         ]
       },
       {
-        title: '图标',
+        title: '缩略图滑动条',
         items: [
-          '资料阅读按钮使用新的「带书签的书」图标，欢迎/使用指南保留打开的书本图标，标题与 aria-label 仍区分。'
+          '正文右侧新增资料缩略图：用细条概览全文结构、标题更亮；当前视口用透明框标出。',
+          '点击缩略图跳到对应位置，按住拖动可连续滑动；滚动正文时视口框同步移动。',
+          '搜索面板、空态、错误态自动隐藏缩略图；关闭搜索、重新打开资料恢复。'
+        ]
+      },
+      {
+        title: '表格源行号',
+        items: [
+          '每张表格新增首列「源行号」，默认从 1 开始；资料加载后读取表格元数据里的 origin_row 校正。',
+          '例如 阅读样例说明.md 的表格行号为 1、2、3、4，与 Alt+Q 表格定位的源行号对应。',
+          '实测：正文 16 个编号块；缩略图视口滚动/点击 75% 位置定位正确（ratio≈0.749）。'
         ]
       }
     ],
-    note: '0.8.5 为本地内网测试包，未发布 GitHub release。'
+    note: '0.8.6 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.5',
+      date: '2026.12.18',
+      title: '欢迎页与资料阅读互斥',
+      items: [
+        '两视图不再上下分屏；关闭任意一个保留另一个；阅读按钮独立图标。'
+      ]
+    },
     {
       version: '0.8.4',
       date: '2026.12.17',
@@ -9826,7 +9843,7 @@
     { group: '参考', title: '查找 / 替换', syntax: 'Ctrl+F        打开查找 / 收起替换\nEnter / F3    下一个\nShift+Enter / Shift+F3  上一个\nCtrl+H        查找 + 替换\nAa            区分大小写\n.*            正则模式\n$1 / $2       替换里的捕获组', note: '查找框和替换框同时显示；替换状态下再按 Ctrl+F 可收起替换框。正则可直接替换，例如查找 `(alpha)\\s+(\\d+)`、替换 `$2-$1`；也支持输入 /.../i 形式。', insertable: false },
     { group: '参考', title: '分屏预览 / 同步滚动', syntax: '状态栏「分屏」     源码 / 分屏切换\n状态栏「同步滚动」  开 / 关同步\n编辑区 ↔ 预览       双向按相对位置滚动', note: '默认开启。Mermaid 或图片高度变化时可能有少量偏差，可以点状态栏「同步滚动」关掉，回到只手动滚预览。', insertable: false },
     { group: '参考', title: '应用快捷键', syntax: 'Ctrl+S        保存\nCtrl+P        快速打开\nCtrl+F / Ctrl+H  查找 / 替换\nCtrl+Shift+F  全工作区搜索\nAlt+/         智能联想（语法 / 本地 / 表 / 字段）\nCtrl+Space    同上\nCtrl+Shift+L  选中所有相同词\nCtrl+Tab / Ctrl+Shift+Tab  下一个 / 上一个文档\nAlt+PageDown / Alt+PageUp  备用切文档\nCtrl+Enter / Ctrl+Shift+Enter  下方 / 上方插入行\nAlt+B         收藏夹\nAlt+D         插入 DBLINK\nAlt+R         资料阅读 / 返回脚本（需启用）\nAlt+Q         资料搜索（仅阅读模式）\nAlt+O         展开 / 收起阅读目录（仅阅读模式）\nShift+滚轮    标签横向滚动\nCtrl+D        复制当前行 / 选区\nCtrl+L        删除当前行（或 Ctrl+Shift+K）\nCtrl+Shift+↑/↓ 上移 / 下移当前行\nShift+Alt+←/→/↑/↓ 列选择\nEsc           退出列选择；阅读搜索内关闭搜索\nCtrl+F2       当前行打点 / 取消\nF2 / Shift+F2 下一 / 上一书签\nF1            本速查', note: '编辑器缩进固定 4 个空格：Tab 插入 4 空格，Shift+Tab 退 4 格。双击或选中一个词时，全文相同词会自动高亮；按 Ctrl+Shift+L 再选中全部相同词。Ctrl+Tab 在 Chrome 被浏览器占用时，用 Alt+PageDown / Alt+PageUp。Ctrl+Shift+P 命令面板支持英文关键字（save、find、split editor、next tab 等）。标签页多了以后，把鼠标放在顶部标签栏上直接滚轮 / Shift+滚轮即可横向滚动，两端会出现左右箭头。Alt+/ 打开带输入框的智能联想：语法在最前，本地标识符其次，表名和字段最后；输入 FH 19 可匹配 FHXXXXXXXX19。Ctrl+W 被 Chrome 保留，关标签请用 Alt+W。Ctrl+D 以前是 CodeMirror 默认的删除行，已改成更常用的复制当前行；删除行用 Ctrl+L。点行号（或左侧圆点）可打点，只用于定位，不会执行代码。', insertable: false },
-    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json 和 Repertorium.exe → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         全库搜索：正文 + 文件名，按文件归集、组内缩进命中\nCtrl+F        查找当前资料（↑↓ / Enter 跳转，Esc 关闭）\nAlt+O         展开 / 收起固定阅读目录\n工具栏「宽表」 展宽阅读区并固定首列（≥8 列表格自动开启）\nEsc           关闭阅读搜索 / 本文档查找，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，未启用不会自动启动或自动连接。启用并勾选「自动联动启动」后，使用资料库时若服务未运行，Tabularium 只启动设置中手工选择的 Repertorium.exe，并用 --data-dir 保持同一资料库，重新读取新端口/令牌；可在设置关闭或点资料库工具条「重连」。不自动搜索未知 exe。Alt+Q 搜索正文由 Repertorium 提供，文件名/标题匹配由 Tabularium 补充，文件名命中可直接打开资料。多字段宽表：8 列及以上自动展宽阅读区、首列固定、支持按住表格拖动横滑；20 列字段也可用宽表按钮/收起目录/全屏增加宽度。只保存 runtime.json 路径，不保存令牌。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
+    { group: '参考', title: '资料阅读（Repertorium，可选）', syntax: 'Ctrl+Shift+P → 资料阅读：接入设置（Repertorium）\n选择 runtime.json 和 Repertorium.exe → 测试连接 → 保存并启用\nAlt+R         脚本 ↔ 资料阅读（双方保留现场）\nAlt+Q         全库搜索：正文 + 文件名，按文件归集、组内缩进命中\nCtrl+F        查找当前资料（↑↓ / Enter 跳转，Esc 关闭）\nAlt+O         展开 / 收起固定阅读目录\n工具栏「宽表」 展宽阅读区并固定首列（≥8 列表格自动开启）\n正文行号/表格源行号/右侧缩略图：点击或按住缩略图跳转\nEsc           关闭阅读搜索 / 本文档查找，不退出编辑或阅读\n\n资料内链接 repertorium://document/... 会在应用内跳转；\n外部链接仅点击后打开；图片由 Tabularium 后端代理。', note: 'Repertorium 是可选外部依赖，默认关闭，未启用不会自动启动或自动连接。启用并勾选「自动联动启动」后，使用资料库时若服务未运行，Tabularium 只启动设置中手工选择的 Repertorium.exe，并用 --data-dir 保持同一资料库，重新读取新端口/令牌；可在设置关闭或点资料库工具条「重连」。不自动搜索未知 exe。Alt+Q 搜索正文由 Repertorium 提供，文件名/标题匹配由 Tabularium 补充，文件名命中可直接打开资料。资料正文有块级行号；每张表格首列显示源行号并与 Alt+Q 表格定位对应；右侧缩略图可点击/拖动跳转。多字段宽表：8 列及以上自动展宽阅读区、首列固定、支持按住表格拖动横滑；20 列字段也可用宽表按钮/收起目录/全屏增加宽度。只保存 runtime.json 路径，不保存令牌。资料库和搜索均通过同源 /api/repertorium/... 代理。关闭接入后原编辑器、标签位置、未保存内容和撤销栈不变。', insertable: false }
   ];
 
   MD_HELP.push({
@@ -12071,6 +12088,7 @@
         if (reader.view === 'search') reader.search.scroll_ratio = ratio;
         else reader.scroll_ratio = ratio;
         repUpdateOutlineActive();
+        repUpdateMinimapView();
         repSaveReaderSoon();
       }, 160);
     });
@@ -12104,6 +12122,35 @@
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
     });
+    var mini = $('#reader-minimap');
+    if (mini) {
+      var miniScroll = function (ev) {
+        var mainNow = $('#reader-main');
+        if (!mainNow) return;
+        var rect = mini.getBoundingClientRect();
+        var ratio = Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, rect.height)));
+        mainNow.scrollTop = ratio * Math.max(0, mainNow.scrollHeight - mainNow.clientHeight);
+        repUpdateMinimapView();
+      };
+      mini.addEventListener('mousedown', function (ev) {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        miniScroll(ev);
+        var onMiniMove = function (e) { miniScroll(e); };
+        var onMiniUp = function () {
+          document.removeEventListener('mousemove', onMiniMove);
+          document.removeEventListener('mouseup', onMiniUp);
+        };
+        document.addEventListener('mousemove', onMiniMove);
+        document.addEventListener('mouseup', onMiniUp);
+      });
+      var miniResizeTimer = 0;
+      window.addEventListener('resize', function () {
+        if (!repState().active) return;
+        clearTimeout(miniResizeTimer);
+        miniResizeTimer = setTimeout(function () { repRenderReaderMinimap(); repUpdateMinimapView(); }, 140);
+      });
+    }
     var results = $('#reader-search-results');
     if (results) results.addEventListener('click', function (ev) {
       var more = ev.target.closest('[data-rep-more-group]');
@@ -12374,6 +12421,132 @@
     else repEnter();
   }
 
+  function repNumberArticleLines(article) {
+    if (!article) return;
+    var line = 0;
+    Array.prototype.forEach.call(article.children, function (el) {
+      if (!el || el.tagName === 'A' || el.classList.contains('reader-table-hint')) return;
+      if (!(el.textContent || '').trim() && !(el.matches && el.matches('.reader-table-block,hr,pre,img'))) return;
+      if (el.matches && el.matches('h1,h2,h3,h4,h5,h6,p,ul,ol,pre,blockquote,hr,.reader-table-block')) {
+        line++;
+        el.setAttribute('data-rep-line', String(line));
+      }
+    });
+    article.classList.add('line-numbers');
+  }
+
+  function repNumberTableRows(article, tablesMeta) {
+    if (!article) return;
+    var tables = $$('table', article);
+    var meta = Array.isArray(tablesMeta) ? tablesMeta : [];
+    tables.forEach(function (table, ti) {
+      var origin = meta[ti] && Number(meta[ti].origin_row) > 0 ? Number(meta[ti].origin_row) : 1;
+      for (var r = 0; r < table.rows.length; r++) {
+        var row = table.rows[r];
+        var cell = row.querySelector('.reader-rownum');
+        if (!cell) {
+          var inHead = row.parentNode && row.parentNode.tagName === 'THEAD';
+          cell = document.createElement(inHead ? 'th' : 'td');
+          cell.className = 'reader-rownum';
+          row.insertBefore(cell, row.firstChild);
+        }
+        cell.textContent = String(origin + r);
+        cell.title = '源行号 ' + (origin + r);
+      }
+    });
+  }
+
+  function repShowReaderMinimap(show) {
+    var mini = $('#reader-minimap'), ws = $('#reader-workspace');
+    if (!mini) return;
+    mini.classList.toggle('hidden', !show);
+    if (ws) ws.classList.toggle('has-reader-minimap', !!show);
+    if (show) {
+      repRenderReaderMinimap();
+      repUpdateMinimapView();
+    }
+  }
+
+  function repMinimapBlocks(article) {
+    var blocks = [];
+    Array.prototype.forEach.call(article.children, function (el) {
+      if (!el || el.tagName === 'A' || el.classList.contains('reader-table-hint')) return;
+      if (!(el.textContent || '').trim() && !(el.matches && el.matches('.reader-table-block,hr,pre,img'))) return;
+      var tag = el.tagName.toLowerCase();
+      var weight = 12, kind = tag;
+      if (el.classList.contains('reader-table-block')) {
+        var table = el.querySelector('table');
+        weight = Math.max(10, (table ? table.rows.length : 3) * 7);
+        kind = 'table';
+      } else if (/^h[1-6]$/.test(tag)) {
+        weight = tag === 'h1' ? 24 : tag === 'h2' ? 20 : tag === 'h3' ? 18 : 15;
+        kind = 'heading';
+      } else if (tag === 'p' || tag === 'blockquote') {
+        weight = Math.max(10, Math.min(180, (el.textContent || '').length / 68 * 16));
+      } else if (tag === 'ul' || tag === 'ol') {
+        weight = Math.max(12, el.querySelectorAll(':scope > li').length * 13);
+        kind = 'list';
+      } else if (tag === 'pre') {
+        weight = Math.max(14, Math.min(220, (el.textContent || '').split('\n').length * 9));
+        kind = 'pre';
+      } else if (tag === 'hr') {
+        weight = 10;
+        kind = 'hr';
+      }
+      blocks.push({ w: weight, k: kind });
+    });
+    return blocks;
+  }
+
+  function repRenderReaderMinimap() {
+    var rep = repState();
+    if (!rep.active) return;
+    var article = $('#reader-article'), mini = $('#reader-minimap'), canvas = $('#reader-minimap-canvas');
+    if (!article || !mini || !canvas || article.classList.contains('hidden') || mini.classList.contains('hidden')) return;
+    var cw = mini.clientWidth, ch = mini.clientHeight;
+    if (cw < 4 || ch < 4) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    var blocks = repMinimapBlocks(article);
+    var total = 0;
+    blocks.forEach(function (b) { total += b.w; });
+    if (!total) return;
+    var dark = resolvedTheme() === 'dark';
+    var usable = ch - 8;
+    var y = 0;
+    blocks.forEach(function (b) {
+      var rowH = b.w / total * usable;
+      var yy = 4 + y / total * usable;
+      var x = 3 + (b.k === 'list' ? 8 : b.k === 'table' ? 3 : b.k === 'heading' ? 0 : 4);
+      var w = Math.max(2, cw - x - (b.k === 'heading' ? 4 : 7));
+      ctx.fillStyle = b.k === 'heading'
+        ? (dark ? 'rgba(225,155,100,.72)' : 'rgba(170,95,45,.65)')
+        : (dark ? 'rgba(205,195,180,.30)' : 'rgba(95,88,78,.30)');
+      ctx.fillRect(x, yy, w, Math.max(1, Math.min(rowH - .8, 3)));
+      y += b.w;
+    });
+    repUpdateMinimapView();
+  }
+
+  function repUpdateMinimapView() {
+    var rep = repState();
+    if (!rep.active) return;
+    var main = $('#reader-main'), mini = $('#reader-minimap'), view = $('#reader-minimap-view');
+    if (!main || !mini || !view || mini.classList.contains('hidden')) return;
+    var scrollHeight = Math.max(1, main.scrollHeight);
+    var max = Math.max(1, scrollHeight - main.clientHeight);
+    var ratio = Math.max(0, Math.min(1, main.scrollTop / max));
+    var h = mini.clientHeight;
+    var vh = Math.max(22, Math.min(h, h * (main.clientHeight / scrollHeight)));
+    view.style.height = vh + 'px';
+    view.style.top = Math.max(0, Math.min(h - vh, ratio * (h - vh))) + 'px';
+  }
+
   function repApplyWide(on) {
     var rep = repState();
     rep.wide = !!on;
@@ -12524,6 +12697,7 @@
     if (article) article.classList.add('hidden');
     if (search) search.classList.add('hidden');
     if (warning) warning.classList.add('hidden');
+    repShowReaderMinimap(false);
   }
 
   function repShowSide(tab, quiet) {
@@ -12633,6 +12807,7 @@
   function repShowMarkdownError(message) {
     var article = $('#reader-article'), warning = $('#reader-warning');
     if (warning) warning.classList.add('hidden');
+    repShowReaderMinimap(false);
     if (article) {
       article.classList.remove('hidden');
       article.innerHTML = '<div class="reader-empty"><h2>暂时无法打开资料</h2><p>' + esc(message || '资料不存在或已移除') + '</p></div>';
@@ -12674,6 +12849,7 @@
       repRenderWarnings(doc, null);
       repRenderOutline(rep.currentDoc.outline);
       repRenderMarkdown(md.markdown || '', doc, doc.version_id);
+      if (opts.keepSearch) repShowReaderMinimap(false);
       repRenderLibrary();
       if (opts.hit && opts.hit.locator && opts.hit.locator.kind === 'table_row') repShowTableLocator(opts.hit.locator, doc.version_id);
       else repRemoveTableLocator();
@@ -12704,6 +12880,10 @@
         doc.warnings_count = doc.warnings.length;
         repRenderWarnings(doc, content);
       }).catch(function () { /* article stays readable; detail warnings_count still shown */ });
+      api.get(base + '/tables' + vq).then(function (tables) {
+        if (seq !== rep.docSeq || !rep.active || !article) return;
+        if (tables && Array.isArray(tables.items)) repNumberTableRows(article, tables.items);
+      }).catch(function () { /* table row numbers already fall back to source row 1 */ });
     }).catch(function (err) {
       if (seq !== rep.docSeq) return;
       rep.current = null; rep.currentDoc = null;
@@ -12846,7 +13026,8 @@
     $$('table', article).forEach(function (table) {
       if (table.parentNode && table.parentNode.classList && table.parentNode.classList.contains('reader-table-wrap')) return;
       var wrap = document.createElement('div'); wrap.className = 'reader-table-wrap';
-      table.parentNode.insertBefore(wrap, table); wrap.appendChild(table);
+      var block = document.createElement('div'); block.className = 'reader-table-block';
+      table.parentNode.insertBefore(block, table); block.appendChild(wrap); wrap.appendChild(table);
     });
     $$('a', article).forEach(function (a) {
       var href = a.getAttribute('href') || '';
@@ -12872,6 +13053,10 @@
     });
     repDetectWideTables(article);
     article.classList.toggle('reader-long', text.length > 50000);
+    repNumberTableRows(article, null);
+    repNumberArticleLines(article);
+    repShowReaderMinimap(true);
+    requestAnimationFrame(function () { repRenderReaderMinimap(); });
     var repNow = repState();
     repNow.anchorMap = {};
     $$('[id]', article).forEach(function (el) { repNow.anchorMap[el.getAttribute('id')] = el; });
@@ -12920,6 +13105,7 @@
     if (warning) warning.classList.add('hidden');
     if (empty) empty.classList.add('hidden');
     panel.classList.remove('hidden');
+    repShowReaderMinimap(false);
     var input = $('#reader-search-input'), fmt = $('#reader-search-format'), st = $('#reader-search-status');
     if (input) input.value = s.query || '';
     if (fmt) fmt.value = s.format || '';
@@ -12943,6 +13129,7 @@
       if (article) article.classList.remove('hidden');
       if (warning && r.document_id) repRenderWarnings(rep.current, rep.currentDoc.content);
       if (empty) empty.classList.add('hidden');
+      repShowReaderMinimap(true);
     } else repShowEmpty();
     repSaveReaderSoon();
   }
