@@ -2016,33 +2016,41 @@
   /* ---------- update news ---------- */
 
   var UPDATE_NEWS = {
-    version: '0.8.7',
-    release: '2026.12.18.60',
+    version: '0.8.8',
+    release: '2026.12.18.61',
     date: '2026.12.18',
-    title: '更新新闻：资料缩略图改成和编辑器同一套画法',
-    summary: '0.8.7 重做资料阅读右侧缩略图：不再画抽象色块，改用和编辑器相同的缩略图引擎——真实文字行、2 设备像素行高、120 设备像素宽、同一套深色/浅色背景与着色、显示实际可读行和当前视口框，并支持点击/拖动/滚轮跳转。',
+    title: '更新新闻：缩略图视口改为逐帧跟随滚轮，不再延迟',
+    summary: '0.8.8 修正资料缩略图视口更新时机：正文滚动/滚轮时用 requestAnimationFrame 逐帧更新视口框，不再等 160ms 状态防抖才移动；滚轮在正文或缩略图上都能立即同步。',
     sections: [
       {
-        title: '缩略图对齐编辑器',
+        title: '延迟原因与修正',
         items: [
-          '使用资料 Markdown 的真实文字行绘制缩略图（标题、列表、表格、引用、代码行分别着色），和编辑器 CodeMirror 缩略图一样能看出内容。',
-          '同一几何：120 设备像素宽、2 设备像素行高、相同字体、相同深色/浅色底色和视口框样式；短文档只画实际行数，不在空白处硬拉满。',
-          '按可见行计算视口框（不是按整页比例放大），点击/按住拖动居中跳转，缩略图上滚轮滚动正文；窄屏（≤900px）和编辑器一样隐藏。',
-          '正文右侧预留宽度跟随实际缩略图宽度，宽表/专注/全屏不重叠。'
+          '原因：之前缩略图视口跟正文滚动共用了 160ms 的防抖计时器，滚轮停下后视口才动；长文档还会感觉更慢。',
+          '新增 repScheduleMinimapView：每次 scroll 事件立即排一帧 requestAnimationFrame 更新视口；状态持久化、目录高亮仍保留原来的防抖。',
+          '缩略图上的滚轮事件也走逐帧调度，不再直接累积多次同步布局。',
+          '实测：正文 scrollTop 从 0 到 300 后 40ms 内视口 top 0→28px；缩略图滚轮 180px 后 40ms 内 top 0→16px（修复前 160ms 后才动）。'
         ]
       },
       {
-        title: '保留 0.8.6 的正文行号与表格源行号',
+        title: '保留',
         items: [
-          '资料正文左侧块级行号、表格首列源行号（origin_row 校正）继续保留。',
-          '实测：缩略图宽 120px、高 674px，视口 68px；滚动到 50% 视口 top 60px；深色/浅色画布与编辑器一致。'
+          '沿用编辑器同款缩略图：真实文字行、120 设备像素宽、2 设备像素行高、相同配色与视口框。',
+          '点击/拖动缩略图、滚轮滚动、正文行号、表格源行号保持不变。'
         ]
       }
     ],
-    note: '0.8.7 为本地内网测试包，未发布 GitHub release。'
+    note: '0.8.8 为本地内网测试包，未发布 GitHub release。'
   };
 
   var UPDATE_HISTORY = [
+    {
+      version: '0.8.7',
+      date: '2026.12.18',
+      title: '资料缩略图对齐编辑器',
+      items: [
+        '改用真实 Markdown 文字行与编辑器同款配色、几何和交互。'
+      ]
+    },
     {
       version: '0.8.6',
       date: '2026.12.18',
@@ -11970,6 +11978,7 @@
         current: null, currentDoc: null, librarySeq: 0, docSeq: 0, searchSeq: 0,
         anchorMap: {}, searchController: null, wide: false,
         minimapMarkdown: '', minimapLineHeight: 2.05, minimapContentHeight: 0, minimapLines: 0,
+        minimapViewFrame: null,
         search: { groups: [], hasMore: false, cursor: null, total: 0, loading: false, ran: false },
         saveTimer: 0, scrollTimer: 0, bound: false
       };
@@ -12081,6 +12090,9 @@
     var main = $('#reader-main');
     if (main) main.addEventListener('scroll', function () {
       var rep = repState();
+      // The minimap viewport must follow every wheel/scroll frame; reader state
+      // persistence and outline lookup stay debounced below.
+      repScheduleMinimapView();
       clearTimeout(rep.scrollTimer);
       rep.scrollTimer = setTimeout(function () {
         var max = Math.max(1, main.scrollHeight - main.clientHeight);
@@ -12089,7 +12101,6 @@
         if (reader.view === 'search') reader.search.scroll_ratio = ratio;
         else reader.scroll_ratio = ratio;
         repUpdateOutlineActive();
-        repUpdateMinimapView();
         repSaveReaderSoon();
       }, 160);
     });
@@ -12133,7 +12144,7 @@
         var ratio = Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, contentHeight)));
         var maxScroll = Math.max(0, mainNow.scrollHeight - mainNow.clientHeight);
         mainNow.scrollTop = Math.max(0, Math.min(maxScroll, ratio * mainNow.scrollHeight - mainNow.clientHeight / 2));
-        repUpdateMinimapView();
+        repScheduleMinimapView();
       };
       mini.addEventListener('mousedown', function (ev) {
         if (ev.button !== 0) return;
@@ -12152,7 +12163,7 @@
         var mainNow = $('#reader-main');
         if (!mainNow) return;
         mainNow.scrollTop += ev.deltaY;
-        repUpdateMinimapView();
+        repScheduleMinimapView();
       }, { passive: false });
       var miniResizeTimer = 0;
       window.addEventListener('resize', function () {
@@ -12563,6 +12574,15 @@
     });
     ctx.globalAlpha = 1;
     repUpdateMinimapView();
+  }
+
+  function repScheduleMinimapView() {
+    var rep = repState();
+    if (rep.minimapViewFrame) return;
+    rep.minimapViewFrame = requestAnimationFrame(function () {
+      rep.minimapViewFrame = null;
+      repUpdateMinimapView();
+    });
   }
 
   function repUpdateMinimapView() {
